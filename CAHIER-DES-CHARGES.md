@@ -9,7 +9,21 @@
 
 Ce document est le cadrage produit complet du projet. Il couvre **toutes** les fonctionnalités envisagées, y compris celles qui ne seront pas dans la première version. Chaque fonctionnalité est marquée par une phase (`v0`, `v1`, `v2`, `Vision`). Les chiffres marché et les choix techniques sont sourcés en ligne (URL) et l'annexe `docs/RESEARCH-APPENDIX.md` contient les rapports de recherche bruts.
 
-Ce projet est **#3** dans l'exploration en cours. Le **#2** (OS d'agence) est cadré séparément comme produit futur qui consommera l'API de Zolv (voir section 8, Intégrations).
+Ce projet est **#3** dans l'exploration en cours. Le **#2** (OS d'agence, Kessel) est cadré séparément comme produit futur qui consommera l'API de Zolv (voir section 8, Intégrations).
+
+---
+
+## 0. Décisions verrouillées (2026-06-07)
+
+Ces décisions priment sur toute mention contraire plus bas dans le document.
+
+- **Nom**: Zolv (vérifier WHOIS + USPTO avant de figer le domaine).
+- **Licence**: **AGPL-3.0 + dossier `/ee` propriétaire** (et non Apache). Modèle "Odoo moderne" facon Twenty/Plane/Dub: structure business d'Odoo (community + Enterprise edition + soi comme intégrateur + marketplace futur), mais licence AGPL pour **protéger contre la copie-revente en SaaS**. AGPL bloque qui héberge le code comme service sans rendre ses modifs; LGPL ne protège pas, donc écartée. Sens du changement: démarrer protégé (AGPL), desserrer plus tard si un vrai marketplace émerge (l'inverse est un enfer).
+- **Ordre de build**: **Zolv en PREMIER** (avant Kessel). Plus profond, plus proche du revenu, vendable direct via SolidScale.
+- **Stratégie marché**: **vertical d'abord puis horizontal**. Vertical de départ = **e-commerce** (cas bornés: statut commande, retours, FAQ; API Shopify documentée; ROI évident; démo facile). Élargissement horizontal après traction.
+- **Observabilité**: **Laminar** au départ (infra légère), instrumentation via **OpenTelemetry** (backend interchangeable), **dual-export** possible vers Langfuse plus tard sans perte ni migration.
+- **Monétisation**: open-core (AGPL + /ee) + **cloud managé** + **services SolidScale** (Zolv déployé / hébergé / customisé / supporté pour les clients = inbound sans prospection, attaque le mur acquisition d'Anis).
+- **v0**: périmètre de la section 10 validé.
 
 ---
 
@@ -293,11 +307,13 @@ Benchmarks de conversion open core: 2 a 5 % freemium vers payant en moyenne, 35 
 
 ## 12. Licence
 
-**Apache 2.0 sur tout le stack**, IA comprise, sans feature paywall sur l'agent.
+**AGPL-3.0 sur le cœur + dossier `/ee` propriétaire** (décision verrouillée, voir section 0).
 
-Justification: le pattern gagnant est MIT/Apache pour le cœur (vélocité de stars, confiance) + édition entreprise propriétaire pour le revenu (SSO/RBAC). Mais le **moat de Zolv est que l'agent autonome est entierement OSS**, positionnement explicitement anti Chatwoot (dont l'IA est payante). Le revenu vient du cloud managé, du support et des connecteurs premium, pas du verrouillage de la boucle agent. ([Stratégie licence, annexe](docs/RESEARCH-APPENDIX.md))
+Le cœur agent reste **entierement OSS** (AGPL est une licence OSI), donc on garde le halo "même l'IA est ouverte" (anti Chatwoot dont l'IA est payante), **et** on protège contre la copie-revente en SaaS (clause réseau AGPL). Les features entreprise (SSO, RBAC, multi-tenant a l'échelle, analytics avancés) vivent dans `/ee` sous licence propriétaire. Revenu: cloud managé + services SolidScale + connecteurs premium, pas le verrouillage de la boucle agent.
 
-Eviter: AGPL (freine l'adoption commerciale), Sustainable Use type n8n (pas OSI, baisse la confiance).
+Pourquoi pas Apache (recommandation initiale): Apache donne zéro protection contre un concurrent financé qui forke, améliore en secret et revend en SaaS fermé. Pour un projet solo et nouveau, AGPL protège mieux. On peut desserrer vers plus permissif plus tard (facile); l'inverse est un enfer.
+
+Trademark le nom "Zolv": ils peuvent forker le code, pas l'appeler Zolv.
 
 ---
 
