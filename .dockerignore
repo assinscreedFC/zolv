@@ -1,0 +1,41 @@
+# Secrets — jamais dans l'image (T-03-02)
+.env
+*.env
+
+# Environnement virtuel local
+.venv/
+
+# Cache Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Cache pytest
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Git
+.git/
+.gitignore
+
+# Tests (pas besoin dans l'image de prod)
+tests/
+
+# Documentation
+*.md
+docs/
+*.pdf
+
+# Planning
+.planning/
+
+# Données persistantes Docker (ne pas copier dans l'image)
+postgres_data/
+
+# Outils et CI
+.github/
+.vscode/
+*.log
