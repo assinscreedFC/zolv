@@ -24,7 +24,10 @@ De zéro à un agent de support autonome, fiable et auditable. La séquence suit
   2. L'API FastAPI répond sur son port avec un endpoint `/healthz` retournant 200
   3. Une clé LLM externe (OpenAI ou Anthropic) est configurable via variable d'environnement et LiteLLM la route correctement
   4. Les migrations de schéma Postgres s'appliquent au démarrage (Alembic ou équivalent)
-**Plans**: TBD
+**Plans**: 3 plans (3 waves)
+  - [ ] 01-01-PLAN.md — Scaffolding monorepo + config fail-fast + FastAPI /healthz/readyz + infra test (Wave 0)
+  - [ ] 01-02-PLAN.md — Alembic async + migration baseline pgvector idempotente
+  - [ ] 01-03-PLAN.md — Docker orchestration (6 services) + LiteLLM BYO key + checkpoint cold start
 
 ### Phase 2: Ingestion connaissance
 **Goal**: L'admin peut peupler la base de connaissance depuis un site web ou des fichiers — les documents sont stockés et prêts pour l'indexation
@@ -88,7 +91,7 @@ De zéro à un agent de support autonome, fiable et auditable. La séquence suit
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Fondation infra | 0/TBD | Not started | - |
+| 1. Fondation infra | 0/3 | Planned | - |
 | 2. Ingestion connaissance | 0/TBD | Not started | - |
 | 3. Pipeline RAG | 0/TBD | Not started | - |
 | 4. Boucle agent + garde-fous | 0/TBD | Not started | - |
