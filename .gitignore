@@ -1,0 +1,42 @@
+# Secrets — JAMAIS commiter .env (T-01-01)
+.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# uv
+.python-version
+
+# Tests
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Build
+dist/
+build/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Data
+postgres_data/
+
+# Misc
+*.log
+.DS_Store
+Thumbs.db
