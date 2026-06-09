@@ -100,17 +100,37 @@ Explicitement exclu de **ce milestone v0**.
 
 ## Traceability
 
-Rempli pendant la création du roadmap.
-
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| (à remplir par le roadmapper) | — | Pending |
+| DEPLOY-01 | Phase 1 — Fondation infra | Pending |
+| DEPLOY-02 | Phase 1 — Fondation infra | Pending |
+| INGEST-01 | Phase 2 — Ingestion connaissance | Pending |
+| INGEST-02 | Phase 2 — Ingestion connaissance | Pending |
+| INGEST-03 | Phase 2 — Ingestion connaissance | Pending |
+| RAG-01 | Phase 3 — Pipeline RAG | Pending |
+| RAG-02 | Phase 3 — Pipeline RAG | Pending |
+| RAG-03 | Phase 3 — Pipeline RAG | Pending |
+| AGENT-01 | Phase 4 — Boucle agent + garde-fous | Pending |
+| AGENT-02 | Phase 4 — Boucle agent + garde-fous | Pending |
+| AGENT-03 | Phase 4 — Boucle agent + garde-fous | Pending |
+| AGENT-04 | Phase 4 — Boucle agent + garde-fous | Pending |
+| GUARD-01 | Phase 4 — Boucle agent + garde-fous | Pending |
+| GUARD-02 | Phase 4 — Boucle agent + garde-fous | Pending |
+| GUARD-03 | Phase 4 — Boucle agent + garde-fous | Pending |
+| CHAN-01 | Phase 5 — Canal widget + handoff | Pending |
+| CHAN-02 | Phase 5 — Canal widget + handoff | Pending |
+| CHAN-03 | Phase 5 — Canal widget + handoff | Pending |
+| HAND-01 | Phase 5 — Canal widget + handoff | Pending |
+| HAND-02 | Phase 5 — Canal widget + handoff | Pending |
+| DASH-01 | Phase 6 — Dashboard + éval | Pending |
+| DASH-02 | Phase 6 — Dashboard + éval | Pending |
+| EVAL-01 | Phase 6 — Dashboard + éval | Pending |
 
 **Coverage:**
 - v0 requirements: 22 total
-- Mapped to phases: 0 (roadmap à venir)
-- Unmapped: 22 ⚠️
+- Mapped to phases: 22 ✓
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-06-09*
-*Last updated: 2026-06-09 after initial definition*
+*Last updated: 2026-06-09 — traceability complète, roadmap v0 créé*

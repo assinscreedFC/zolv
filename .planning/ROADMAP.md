@@ -1,0 +1,96 @@
+# Roadmap: Zolv — v0 MVP
+
+## Overview
+
+De zéro à un agent de support autonome, fiable et auditable. La séquence suit les dépendances techniques : fondation Docker d'abord, puis la base de connaissance, puis le moteur RAG, puis la boucle agent avec ses garde-fous, puis l'exposition via le widget et le handoff humain, et enfin le pilotage (dashboard + éval offline). Chaque phase délivre une capacité vérifiable que la suivante peut consommer.
+
+## Phases
+
+- [ ] **Phase 1: Fondation infra** - Stack Docker Compose complète opérationnelle, LiteLLM BYO key configuré
+- [ ] **Phase 2: Ingestion connaissance** - Admin peut peupler la KB via crawl et upload de fichiers
+- [ ] **Phase 3: Pipeline RAG** - Retrieval hybride pgvector+BM25, rerank cross-encoder, passages sourcés
+- [ ] **Phase 4: Boucle agent + garde-fous** - Agent LangGraph complet avec décision auto-send/escalade et garde-fous anti-hallucination
+- [ ] **Phase 5: Canal widget + handoff** - Widget embeddable streaming, API `/chat`, escalade humaine contextuelle
+- [ ] **Phase 6: Dashboard + éval** - Pilotage minimal des conversations et éval offline RAGAS
+
+## Phase Details
+
+### Phase 1: Fondation infra
+**Goal**: La stack technique complète tourne en une commande, prête à accueillir le code applicatif
+**Depends on**: Nothing (first phase)
+**Requirements**: DEPLOY-01, DEPLOY-02
+**Success Criteria** (what must be TRUE):
+  1. `docker compose up` démarre tous les services (API, worker, Postgres, Redis, LiteLLM) sans erreur
+  2. L'API FastAPI répond sur son port avec un endpoint `/healthz` retournant 200
+  3. Une clé LLM externe (OpenAI ou Anthropic) est configurable via variable d'environnement et LiteLLM la route correctement
+  4. Les migrations de schéma Postgres s'appliquent au démarrage (Alembic ou équivalent)
+**Plans**: TBD
+
+### Phase 2: Ingestion connaissance
+**Goal**: L'admin peut peupler la base de connaissance depuis un site web ou des fichiers — les documents sont stockés et prêts pour l'indexation
+**Depends on**: Phase 1
+**Requirements**: INGEST-01, INGEST-02, INGEST-03
+**Success Criteria** (what must be TRUE):
+  1. Admin peut soumettre une URL et voir les pages du site apparaître dans la KB après crawl
+  2. Admin peut uploader un PDF, un DOCX ou un fichier Markdown et le voir ingéré avec succès (parsing Docling)
+  3. Les documents ingérés sont automatiquement découpés en chunks et leurs embeddings sont stockés dans pgvector
+  4. La KB reflète les documents ingérés et peut être listée/interrogée via l'API admin
+**Plans**: TBD
+
+### Phase 3: Pipeline RAG
+**Goal**: Étant donné une question, le système récupère les passages les plus pertinents de la KB avec leur source, prêts pour la rédaction
+**Depends on**: Phase 2
+**Requirements**: RAG-01, RAG-02, RAG-03
+**Success Criteria** (what must be TRUE):
+  1. Une requête de recherche retourne des résultats issus de la recherche hybride (scores vecteur + BM25 fusionnés)
+  2. Les candidats retournés sont rerankés par le cross-encoder avant d'être exposés
+  3. Chaque passage retourné porte une référence à son document source (titre, URL ou nom de fichier)
+  4. Le pipeline RAG est testable de façon isolée via un endpoint ou script dédié
+**Plans**: TBD
+
+### Phase 4: Boucle agent + garde-fous
+**Goal**: L'agent résout une question client de bout en bout — de la classification à la décision auto-send ou escalade — avec des garde-fous anti-hallucination actifs
+**Depends on**: Phase 3
+**Requirements**: AGENT-01, AGENT-02, AGENT-03, AGENT-04, GUARD-01, GUARD-02, GUARD-03
+**Success Criteria** (what must be TRUE):
+  1. L'agent classifie l'intention d'un message entrant et sélectionne la stratégie de retrieval appropriée
+  2. La réponse rédigée est contrainte au contexte récupéré (pas de génération libre hors contexte)
+  3. Chaque réponse inclut une citation vers sa source et un score de confiance numérique
+  4. L'agent auto-envoie si confiance >= 0,85 et escalade sinon — le comportement est observable via les logs
+  5. L'état du graphe LangGraph persiste en Postgres : une conversation escaladée survit à un redémarrage de l'API
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 5: Canal widget + handoff
+**Goal**: Un client final peut poser une question via le widget et recevoir une réponse streamée ; une conversation escaladée atterrit dans une inbox humaine avec tout le contexte
+**Depends on**: Phase 4
+**Requirements**: CHAN-01, CHAN-02, CHAN-03, HAND-01, HAND-02
+**Success Criteria** (what must be TRUE):
+  1. Le widget React s'intègre dans une page HTML via un script tag et affiche une interface de chat fonctionnelle
+  2. La réponse de l'agent s'affiche en streaming (SSE ou WebSocket) — les tokens arrivent progressivement dans le widget
+  3. L'endpoint `POST /chat` accepte un message JSON et retourne une réponse (synchrone ou streaming)
+  4. Une conversation à faible confiance apparaît dans l'inbox humaine avec l'historique complet et le brouillon de l'agent
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 6: Dashboard + éval
+**Goal**: L'admin peut piloter l'agent (conversations, taux de résolution, escalades) et un éval offline RAGAS valide la qualité du pipeline sur un golden dataset
+**Depends on**: Phase 5
+**Requirements**: DASH-01, DASH-02, EVAL-01
+**Success Criteria** (what must be TRUE):
+  1. L'admin peut lister les conversations depuis le dashboard avec leur statut (résolue / escaladée)
+  2. Le dashboard affiche le taux de résolution et le nombre d'escalades sur une période donnée
+  3. La commande d'éval RAGAS s'exécute contre le golden dataset et produit un rapport avec faithfulness, answer relevancy et context precision
+**Plans**: TBD
+**UI hint**: yes
+
+## Progress
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Fondation infra | 0/TBD | Not started | - |
+| 2. Ingestion connaissance | 0/TBD | Not started | - |
+| 3. Pipeline RAG | 0/TBD | Not started | - |
+| 4. Boucle agent + garde-fous | 0/TBD | Not started | - |
+| 5. Canal widget + handoff | 0/TBD | Not started | - |
+| 6. Dashboard + éval | 0/TBD | Not started | - |
