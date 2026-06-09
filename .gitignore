@@ -40,3 +40,6 @@ postgres_data/
 *.log
 .DS_Store
 Thumbs.db
+
+# Planning docs archived in _planning-archive repo, not tracked here
+.planning/
