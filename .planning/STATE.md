@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 03-01-PLAN.md
-last_updated: "2026-06-10T19:51:44.397Z"
+stopped_at: Completed 03-02-PLAN.md
+last_updated: "2026-06-10T19:59:05.567Z"
 last_activity: 2026-06-10
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 12
-  completed_plans: 8
-  percent: 67
+  completed_plans: 9
+  percent: 75
 ---
 
 # Project State
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-06-09)
 ## Current Position
 
 Phase: 03 (pipeline-rag) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 Status: Ready to execute
 Last activity: 2026-06-10
 
@@ -54,6 +54,7 @@ Progress: [░░░░░░░░░░] 0%
 
 *Updated after each plan completion*
 | Phase 03 P01 | 7m | 2 tasks | 14 files |
+| Phase 03 P02 | 12 | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -67,6 +68,9 @@ Recent decisions affecting current work:
 - Licence : AGPL-3.0 cœur + /ee propriétaire
 - [Phase 03]: Appel Infinity /rerank direct (pas via LiteLLM) — évite hop réseau, Pattern 5 RESEARCH.md
 - [Phase 03]: pytest-httpx HTTPXMock pour stub Infinity /rerank en CI — pas de container Docker dans runner
+- [Phase 03]: websearch_to_tsquery (pas to_tsquery) — robuste sur input libre, zéro exception syntaxe
+- [Phase 03]: SET LOCAL hnsw.ef_search via bind param :ef (T-03-05 mitigé, zéro interpolation f-string)
+- [Phase 03]: RRF pure Python k=60, pas de normalisation min/max — scores bruts sur rangs (Pitfall 7)
 
 ### Pending Todos
 
@@ -78,6 +82,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-06-10T19:51:44.387Z
-Stopped at: Completed 03-01-PLAN.md
+Last session: 2026-06-10T19:59:05.556Z
+Stopped at: Completed 03-02-PLAN.md
 Resume file: None

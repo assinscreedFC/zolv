@@ -17,7 +17,7 @@
 
 - [x] **RAG-01**: Le système récupère le contexte pertinent via recherche hybride (pgvector HNSW + BM25)
 - [x] **RAG-02**: Les candidats récupérés sont rerankés par cross-encoder avant rédaction
-- [ ] **RAG-03**: La recherche retourne les passages sources avec leur référence (pour citation)
+- [x] **RAG-03**: La recherche retourne les passages sources avec leur référence (pour citation)
 
 ### Agent
 
@@ -109,7 +109,7 @@ Explicitement exclu de **ce milestone v0**.
 | INGEST-03 | Phase 2 — Ingestion connaissance | Pending |
 | RAG-01 | Phase 3 — Pipeline RAG | Complete |
 | RAG-02 | Phase 3 — Pipeline RAG | Complete |
-| RAG-03 | Phase 3 — Pipeline RAG | Pending |
+| RAG-03 | Phase 3 — Pipeline RAG | Complete |
 | AGENT-01 | Phase 4 — Boucle agent + garde-fous | Pending |
 | AGENT-02 | Phase 4 — Boucle agent + garde-fous | Pending |
 | AGENT-03 | Phase 4 — Boucle agent + garde-fous | Pending |

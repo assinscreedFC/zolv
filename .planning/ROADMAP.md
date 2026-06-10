@@ -57,7 +57,7 @@ De zéro à un agent de support autonome, fiable et auditable. La séquence suit
   4. Le pipeline RAG est testable de façon isolée via un endpoint ou script dédié
 **Plans**: 3 plans (3 waves)
   - [x] 03-01-PLAN.md — Wave 1: migration 0003 tsvector/GIN + ORM search_vector + config rerank + Infinity reranker + stubs tests RED + conftest seeding réel
-  - [ ] 03-02-PLAN.md — Wave 2: composants src/rag/ (RankedPassage, embed_query, retrievers vecteur+lexical, RRF, reranker Infinity)
+  - [x] 03-02-PLAN.md — Wave 2: composants src/rag/ (RankedPassage, embed_query, retrievers vecteur+lexical, RRF, reranker Infinity)
   - [ ] 03-03-PLAN.md — Wave 3: pipeline orchestration (D-04) + endpoint POST /admin/search monté dans main.py
 
 ### Phase 4: Boucle agent + garde-fous
@@ -102,7 +102,7 @@ De zéro à un agent de support autonome, fiable et auditable. La séquence suit
 |-------|----------------|--------|-----------|
 | 1. Fondation infra | 0/3 | Planned | - |
 | 2. Ingestion connaissance | 0/6 | Planned | - |
-| 3. Pipeline RAG | 1/3 | In Progress|  |
+| 3. Pipeline RAG | 2/3 | In Progress|  |
 | 4. Boucle agent + garde-fous | 0/TBD | Not started | - |
 | 5. Canal widget + handoff | 0/TBD | Not started | - |
 | 6. Dashboard + éval | 0/TBD | Not started | - |
