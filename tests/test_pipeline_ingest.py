@@ -9,6 +9,8 @@ import pytest
 
 pipeline_mod = pytest.importorskip("src.ingestion.pipeline")
 run_pipeline_upload = pipeline_mod.run_pipeline_upload
+_produce_chunks = pipeline_mod._produce_chunks
+_chunk_crawl_page = pipeline_mod._chunk_crawl_page
 
 
 @pytest.mark.integration
@@ -84,3 +86,59 @@ class TestPipelineUpload:
             assert doc.error_message, "error_message doit être non vide après échec"
         finally:
             os.unlink(tmp_path)
+
+
+class TestProduceChunks:
+    """Tests unitaires pour _produce_chunks et _chunk_crawl_page (pas de DB)."""
+
+    def test_crawl_page_chunks_paragraphs(self) -> None:
+        """_chunk_crawl_page découpe le texte en paragraphes par double saut de ligne."""
+        source = {
+            "type": "crawl_page",
+            "url": "https://example.com",
+            "title": "Test",
+            "text": "Premier paragraphe.\n\nDeuxième paragraphe.\n\nTroisième.",
+        }
+        chunks = _chunk_crawl_page(source)
+        assert len(chunks) == 3
+        assert chunks[0]["text"] == "Premier paragraphe."
+        assert chunks[0]["chunk_index"] == 0
+        assert chunks[1]["chunk_index"] == 1
+
+    def test_crawl_page_empty_text_returns_no_chunks(self) -> None:
+        """_chunk_crawl_page retourne [] si le texte est vide."""
+        source = {"type": "crawl_page", "url": "https://example.com", "text": ""}
+        chunks = _chunk_crawl_page(source)
+        assert chunks == []
+
+    def test_crawl_page_missing_text_returns_no_chunks(self) -> None:
+        """_chunk_crawl_page retourne [] si text est absent."""
+        source = {"type": "crawl_page", "url": "https://example.com"}
+        chunks = _chunk_crawl_page(source)
+        assert chunks == []
+
+    def test_crawl_page_long_paragraph_truncated(self) -> None:
+        """_chunk_crawl_page tronque les paragraphes > 2000 chars."""
+        long_text = "x" * 3000
+        source = {"type": "crawl_page", "url": "https://example.com", "text": long_text}
+        chunks = _chunk_crawl_page(source)
+        assert len(chunks) == 1
+        assert len(chunks[0]["text"]) == 2000
+
+    def test_produce_chunks_crawl_page_type(self) -> None:
+        """_produce_chunks délègue à _chunk_crawl_page pour type crawl_page."""
+        source = {
+            "type": "crawl_page",
+            "url": "https://example.com",
+            "title": "Page",
+            "text": "Contenu de la page.",
+        }
+        chunks = _produce_chunks(source)
+        assert len(chunks) == 1
+        assert chunks[0]["text"] == "Contenu de la page."
+
+    def test_produce_chunks_unknown_type_raises(self) -> None:
+        """_produce_chunks lève ValueError pour un type inconnu."""
+        source = {"type": "unknown_type"}
+        with pytest.raises(ValueError, match="Type de source inconnu"):
+            _produce_chunks(source)
