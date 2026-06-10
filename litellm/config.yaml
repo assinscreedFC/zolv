@@ -1,0 +1,34 @@
+# LiteLLM Proxy — BYO key routing OpenAI + Anthropic (DEPLOY-02)
+# Source: https://docs.litellm.ai/docs/proxy/configs
+#
+# SECURITE (T-03-02 / T-03-04):
+# - Aucune clé en clair ici — uniquement la syntaxe os.environ/VAR
+# - master_key protège tous les endpoints /v1/* du proxy
+# - Les clés réelles sont injectées au runtime depuis .env
+
+model_list:
+  - model_name: gpt-4o
+    litellm_params:
+      model: openai/gpt-4o
+      api_key: "os.environ/OPENAI_API_KEY"
+
+  - model_name: gpt-4o-mini
+    litellm_params:
+      model: openai/gpt-4o-mini
+      api_key: "os.environ/OPENAI_API_KEY"
+
+  - model_name: claude-3-5-sonnet
+    litellm_params:
+      model: anthropic/claude-3-5-sonnet-20241022
+      api_key: "os.environ/ANTHROPIC_API_KEY"
+
+  - model_name: claude-3-haiku
+    litellm_params:
+      model: anthropic/claude-3-haiku-20240307
+      api_key: "os.environ/ANTHROPIC_API_KEY"
+
+general_settings:
+  master_key: "os.environ/LITELLM_MASTER_KEY"  # T-03-04 — proxy protégé, jamais ouvert
+
+litellm_settings:
+  drop_params: true  # Ignore les params non supportés par un provider
