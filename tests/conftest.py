@@ -17,6 +17,14 @@ def pytest_configure(config):
     os.environ.setdefault("ADMIN_API_KEY", "test-admin-key-0123456789")
 
 
+# pytest_httpx: ne pas exiger que toutes les réponses mockées soient consommées.
+# Nécessaire pour les tests qui enregistrent plus de mocks que max_pages ne
+# permettra d'en consommer (ex: test_max_pages_respected).
+@pytest.fixture
+def assert_all_responses_were_requested() -> bool:
+    return False
+
+
 @pytest.fixture
 async def async_client() -> AsyncGenerator[AsyncClient, None]:
     from src.main import app
