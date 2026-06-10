@@ -77,13 +77,19 @@ services:
     image: ghcr.io/berriai/litellm:main-latest
     volumes:
       - ./litellm/config.yaml:/app/config.yaml
-    env_file: .env
+    # Pas d'env_file : litellm ne reçoit que ses clés. Lui passer DATABASE_URL
+    # (postgresql+asyncpg://) ferait crasher son Prisma — litellm tourne sans DB ici.
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
     command: ["--config", "/app/config.yaml", "--port", "4000"]
     ports:
       - "4000:4000"
     healthcheck:
       # /health/liveliness = process vivant sans tester les modèles (Pitfall 4)
-      test: ["CMD", "curl", "-f", "http://localhost:4000/health/liveliness"]
+      # python, pas curl : l'image litellm n'embarque pas curl
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:4000/health/liveliness').status==200 else 1)"]
       interval: 10s
       timeout: 5s
       retries: 5
