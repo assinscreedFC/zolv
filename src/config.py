@@ -31,6 +31,11 @@ class Settings(BaseSettings):
     EMBED_MODEL: str = "bge-m3"
     EMBED_DIM: int = 1024
 
+    # Rerank (Phase 3 — RAG-02, D-05/D-06)
+    # Appel Infinity direct (pas via LiteLLM) — Pattern 5 RESEARCH.md
+    RERANK_MODEL: str = "BAAI/bge-reranker-v2-m3"
+    RERANK_BASE_URL: str = "http://embeddings:7997"
+
     # Bornes crawl anti-DoS (D-04 / T-2-08)
     CRAWL_MAX_PAGES: int = 200
     CRAWL_MAX_DEPTH: int = 3

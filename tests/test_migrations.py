@@ -116,3 +116,64 @@ def test_0002_downgrade_drops_tables_in_order() -> None:
     assert chunks_pos < documents_pos, (
         "downgrade() doit supprimer 'chunks' avant 'documents' (contrainte FK)"
     )
+
+
+# ---------------------------------------------------------------------------
+# Tests migration 0003 — search_vector TSVECTOR + index GIN (plan 03-01)
+# ---------------------------------------------------------------------------
+
+def _load_migration_0003() -> object:
+    migration_path = (
+        pathlib.Path(__file__).parent.parent
+        / "alembic"
+        / "versions"
+        / "0003_chunks_tsvector.py"
+    )
+    spec = importlib.util.spec_from_file_location("migration_0003", migration_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)  # type: ignore[attr-defined]
+    return module
+
+
+def test_0003_revision_metadata() -> None:
+    """0003 enchaîne correctement sur 0002."""
+    module = _load_migration_0003()
+    assert module.revision == "0003", f"revision attendue '0003', obtenue '{module.revision}'"  # type: ignore[attr-defined]
+    assert module.down_revision == "0002", (  # type: ignore[attr-defined]
+        f"down_revision doit être '0002', obtenu '{module.down_revision}'"  # type: ignore[attr-defined]
+    )
+
+
+def test_0003_tsvector_gin() -> None:
+    """La migration 0003 contient tous les éléments requis pour FTS français (RAG-01).
+
+    Vérifie :
+    - Index GIN via API typée (postgresql_using="gin")
+    - Configuration FTS française (to_tsvector('french')
+    - Colonne persistée (persisted=True)
+    - Gestion NULL via COALESCE (Pitfall 1)
+    - Pas de op.execute raw (anti-pattern projet)
+    """
+    source = (
+        pathlib.Path(__file__).parent.parent
+        / "alembic"
+        / "versions"
+        / "0003_chunks_tsvector.py"
+    ).read_text(encoding="utf-8")
+
+    assert 'postgresql_using="gin"' in source, (
+        "Index GIN manquant — utiliser postgresql_using='gin' (RAG-01)"
+    )
+    assert "to_tsvector('french'" in source, (
+        "Configuration FTS française manquante — to_tsvector('french', ...)"
+    )
+    assert "persisted=True" in source, (
+        "Colonne tsvector doit être STORED (persisted=True)"
+    )
+    assert "COALESCE" in source, (
+        "COALESCE manquant — requis pour éviter NULL si headings est NULL (Pitfall 1)"
+    )
+    assert "op.execute(" not in source, (
+        "op.execute raw interdit — utiliser l'API Alembic typée uniquement (anti-pattern projet)"
+    )
