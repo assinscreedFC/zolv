@@ -3,3 +3,11 @@ from sqlalchemy.orm import DeclarativeBase
 
 class Base(DeclarativeBase):
     pass
+
+
+# Imports en fin de fichier pour éviter les imports circulaires
+# Alembic et l'ORM ont besoin de voir tous les modèles via ce module
+from src.models.document import Document  # noqa: E402, F401
+from src.models.chunk import Chunk  # noqa: E402, F401
+
+__all__ = ["Base", "Document", "Chunk"]
