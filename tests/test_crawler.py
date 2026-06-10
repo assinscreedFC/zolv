@@ -91,6 +91,7 @@ class TestRobotsTxt:
 
 class TestLimits:
     @pytest.mark.asyncio
+    @pytest.mark.httpx_mock(assert_all_responses_were_requested=False)
     async def test_max_pages_respected(self, httpx_mock) -> None:
         """crawl() respecte max_pages : len(result) <= max_pages."""
         # Arrange — page avec plusieurs liens internes
@@ -122,6 +123,7 @@ class TestLimits:
         assert len(results) <= 3
 
     @pytest.mark.asyncio
+    @pytest.mark.httpx_mock(assert_all_responses_were_requested=False)
     async def test_max_depth_respected(self, httpx_mock) -> None:
         """crawl() respecte max_depth : les pages au-delà de la profondeur sont ignorées."""
         # Arrange — chaîne de pages depth 0 → 1 → 2 → 3
