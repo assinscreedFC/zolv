@@ -39,7 +39,9 @@ key-files:
     - "litellm/config.yaml — 4 modèles, master_key, drop_params"
     - ".env.example — toutes vars documentées, sans secrets réels"
     - "Makefile — cibles up/down/logs/migrate/shell/healthz/ps/test"
-  modified: []
+  modified:
+    - "src/worker.py — ajout tâche ping (Arq exige >=1 fonction enregistrée) [fix cold start]"
+    - "docker-compose.yml — litellm sans DATABASE_URL + healthcheck python [fix cold start]"
 
 decisions:
   - "Image partagée api/worker/migrate: un seul Dockerfile, CMD différent via compose — moins de maintenance en greenfield"
@@ -48,8 +50,8 @@ decisions:
   - "start_period 30s sur litellm: LiteLLM prend 10-20s, pitfall 6 évité"
 
 metrics:
-  duration: 4min
-  completed: 2026-06-09
+  duration: 60min
+  completed: 2026-06-10
 ---
 
 # Phase 01 Plan 03: Docker Compose Stack Complète Summary
@@ -58,11 +60,11 @@ metrics:
 
 ## Performance
 
-- **Duration:** ~4 min (tâches 1+2 ; checkpoint 3 en attente)
+- **Duration:** ~60 min (tâches 1+2 puis cold start verification + 3 fixes)
 - **Started:** 2026-06-09T15:23:13Z
-- **Completed:** 2026-06-09T15:27:15Z (partiel — checkpoint 3)
-- **Tasks:** 2/3 (Task 3 = checkpoint human-verify)
-- **Files modified:** 7
+- **Completed:** 2026-06-10 (cold start validé de bout en bout)
+- **Tasks:** 3/3
+- **Files modified:** 8 (7 créés + src/worker.py)
 
 ## Accomplishments
 
@@ -82,7 +84,17 @@ metrics:
 
 1. **Task 1: Dockerfile multi-stage uv + .dockerignore** - `3ff37e1` (chore)
 2. **Task 2: docker-compose.yml + override + litellm config + .env.example + Makefile** - `033118d` (feat)
-3. **Task 3: Checkpoint human-verify** — EN ATTENTE (cold start nécessite Docker daemon + clé LLM BYO)
+3. **Task 3: Cold start verification + fixes** - `f4f84d3` (fix)
+
+## Cold Start — 3 défauts trouvés et corrigés (Task 3)
+
+Cold start exécuté avec Docker Desktop. Trois défauts d'intégration invisibles en statique :
+
+1. **worker crashait** — `RuntimeError: at least one function or cron_job must be registered`. Le stub `WorkerSettings.functions = []` est rejeté par Arq au démarrage. → ajout d'une tâche `ping` noop dans `src/worker.py`.
+2. **litellm unhealthy** — recevait `DATABASE_URL=postgresql+asyncpg://...` via `env_file: .env`, mais le Prisma de litellm exige le scheme `postgresql://` (rejette `+asyncpg`). → litellm ne reçoit plus que ses clés LLM ; tourne sans DB en v0.
+3. **healthcheck litellm cassé** — `test: ["CMD","curl",...]` mais l'image litellm n'embarque pas `curl`. Proxy sain (liveliness 200) mais marqué unhealthy. → healthcheck basculé sur `python urllib`.
+
+**État final vérifié :** 6 services verts — postgres healthy, redis healthy, migrate exit 0 (applique `0001` pgvector), api Up, worker Up (`1 functions: ping`), litellm healthy. Endpoints : `/healthz` 200, `/readyz` 200 `{postgres:ok,redis:ok}`, litellm `/health/liveliness` 200. Boot order confirmé : migrate termine avant api/worker. Call LLM réel non testé (pas de clé BYO valide) — infra routing en place.
 
 ## Files Created/Modified
 
@@ -148,4 +160,4 @@ Aucune surface de sécurité hors plan. Les mitigations T-03-01 à T-03-05 sont 
 
 ---
 *Phase: 01-fondation-infra*
-*Completed: 2026-06-09 (partiel — checkpoint 3 en attente)*
+*Completed: 2026-06-10 (cold start validé, 3 défauts corrigés)*
