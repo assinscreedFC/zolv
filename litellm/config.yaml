@@ -34,6 +34,16 @@ model_list:
       api_base: "http://embeddings:7997"
       api_key: "none"
 
+  # Rerank self-host — Infinity bge-reranker-v2-m3 (RAG-02, D-05/D-06)
+  # Note: le pipeline appelle Infinity /rerank directement (pas via LiteLLM) pour éviter
+  # un hop réseau supplémentaire — Pattern 5 RESEARCH.md. Cette entrée est documentée
+  # pour cohérence/debug mais n'est pas sur le chemin critique du pipeline.
+  - model_name: bge-reranker-v2-m3
+    litellm_params:
+      model: "infinity/BAAI/bge-reranker-v2-m3"
+      api_base: "http://embeddings:7997"
+      api_key: "none"
+
 general_settings:
   master_key: "os.environ/LITELLM_MASTER_KEY"  # T-03-04 — proxy protégé, jamais ouvert
 

@@ -80,7 +80,9 @@ services:
   embeddings:
     image: michaelf34/infinity:latest-cpu
     environment:
-      INFINITY_MODEL_ID: "BAAI/bge-m3"
+      # Semicolon-separated multi-model: bge-m3 (embed) + bge-reranker-v2-m3 (rerank RAG-02)
+      # Pattern 7 RESEARCH.md — github.com/michaelfeil/infinity README
+      INFINITY_MODEL_ID: "BAAI/bge-m3;BAAI/bge-reranker-v2-m3"
       INFINITY_ENGINE: "optimum"
       INFINITY_PORT: "7997"
     volumes:
@@ -91,7 +93,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
-      start_period: 90s  # bge-m3 CPU warm-up: 30-90s (Open Question 2 research)
+      start_period: 180s  # 2 modèles CPU (bge-m3 + bge-reranker-v2-m3 ~1.1GB chacun) — Pitfall 4 RESEARCH.md
     # T-2-02: pas de ports publics — réseau interne compose (zéro egress)
     # Pour debug local uniquement: décommenter la ligne suivante
     # ports:
