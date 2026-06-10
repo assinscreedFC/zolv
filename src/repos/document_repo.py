@@ -38,8 +38,10 @@ async def upsert_document(
     existing = await _find_existing(session, doc_data)
 
     if existing is not None:
-        # Même hash → skip total, pas de modification
-        if existing.content_hash == doc_data.get("content_hash"):
+        # Même hash → skip total (D-10). Un hash None (crawl sans hash de contenu)
+        # ne déclenche jamais le skip : la ré-ingestion remplace alors les chunks.
+        new_hash = doc_data.get("content_hash")
+        if new_hash is not None and existing.content_hash == new_hash:
             logger.debug("upsert skip — hash inchangé pour %s", doc_data.get("source_url") or doc_data.get("filename"))
             return existing
 

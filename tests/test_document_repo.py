@@ -92,6 +92,49 @@ class TestUpsertDocument:
         if chunk_count is not None:
             assert chunk_count == 2, "Les chunks v1 doivent être remplacés par v2"
 
+    async def test_upsert_crawl_none_hash_reingests(self, db_session) -> None:
+        """Ré-ingestion d'une URL crawlée (content_hash=None) remplace les chunks (D-10).
+
+        Régression : None == None ne doit PAS déclencher le skip, sinon un re-crawl
+        n'actualise jamais les pages.
+        """
+        # Arrange — page crawlée sans hash de contenu
+        v1 = {
+            "source_type": "crawl",
+            "source_url": "https://example.com/news",
+            "filename": None,
+            "content_hash": None,
+            "title": "News v1",
+            "chunks": [{"text": "ancien", "chunk_index": 0, "page_no": None, "headings": None}],
+        }
+        doc_v1 = await upsert_document(db_session, v1)
+        doc_id = doc_v1.id
+
+        v2 = {
+            "source_type": "crawl",
+            "source_url": "https://example.com/news",
+            "filename": None,
+            "content_hash": None,
+            "title": "News v2",
+            "chunks": [
+                {"text": "nouveau a", "chunk_index": 0, "page_no": None, "headings": None},
+                {"text": "nouveau b", "chunk_index": 1, "page_no": None, "headings": None},
+            ],
+        }
+
+        # Act — re-crawl de la même URL
+        doc_v2 = await upsert_document(db_session, v2)
+
+        # Assert — même document mis à jour (pas skippé), chunks remplacés
+        assert doc_v2.id == doc_id
+        assert doc_v2.title == "News v2", "Le re-crawl doit mettre à jour, pas skipper"
+        if hasattr(doc_v2, "chunks"):
+            assert len(doc_v2.chunks) == 2
+
+        docs = await list_documents(db_session)
+        matching = [d for d in docs if d.source_url == "https://example.com/news"]
+        assert len(matching) == 1, "Pas de doublon sur ré-ingestion crawl"
+
 
 @pytest.mark.integration
 class TestDeleteDocument:
