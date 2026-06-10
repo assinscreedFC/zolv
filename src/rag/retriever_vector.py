@@ -3,7 +3,9 @@
 Utilise pgvector + HNSW avec ef_search paramétrable (Pitfall 2 RESEARCH.md :
 SET LOCAL doit être dans la transaction active, pas en autocommit).
 
-Sécurité : ef_search passé en bind param `:ef` (pas d'interpolation f-string).
+Sécurité : SET LOCAL n'accepte pas de bind param (commande utilitaire, pas une
+requête planifiable → "syntax error at or near $1"). ef_search est donc coercé en
+int() avant interpolation — toute valeur non entière lève ValueError (anti-injection).
 La requête cosine est entièrement paramétrée via SQLAlchemy ORM.
 """
 from __future__ import annotations
@@ -36,8 +38,9 @@ async def vector_retrieve(
         list[tuple[Chunk, Document]] — au plus top_k éléments, triés par
         distance cosine croissante (plus proche en premier).
     """
-    # SET LOCAL scoped à la transaction — bind param `:ef` anti-injection (T-03-05)
-    await session.execute(text("SET LOCAL hnsw.ef_search = :ef"), {"ef": ef_search})
+    # SET LOCAL scoped à la transaction. Pas de bind param possible (commande
+    # utilitaire) → int() coerce la valeur, neutralisant toute injection (T-03-05).
+    await session.execute(text(f"SET LOCAL hnsw.ef_search = {int(ef_search)}"))
 
     stmt = (
         select(Chunk, Document)

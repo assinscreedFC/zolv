@@ -153,7 +153,8 @@ def test_0003_tsvector_gin() -> None:
     - Configuration FTS française (to_tsvector('french')
     - Colonne persistée (persisted=True)
     - Gestion NULL via COALESCE (Pitfall 1)
-    - Pas de op.execute raw (anti-pattern projet)
+    - Immutabilité : ::regconfig + helper IMMUTABLE (colonne GENERATED l'exige)
+    - Colonne + index via API Alembic typée ; op.execute réservé au CREATE/DROP FUNCTION
     """
     source = (
         pathlib.Path(__file__).parent.parent
@@ -174,6 +175,21 @@ def test_0003_tsvector_gin() -> None:
     assert "COALESCE" in source, (
         "COALESCE manquant — requis pour éviter NULL si headings est NULL (Pitfall 1)"
     )
-    assert "op.execute(" not in source, (
-        "op.execute raw interdit — utiliser l'API Alembic typée uniquement (anti-pattern projet)"
+    # Immutabilité requise par une colonne GENERATED (sinon "generation expression
+    # is not immutable" au CREATE) : cast regconfig + wrapper IMMUTABLE de array_to_string.
+    assert "::regconfig" in source, (
+        "to_tsvector doit utiliser 'french'::regconfig (forme IMMUTABLE) pour colonne GENERATED"
     )
+    assert "IMMUTABLE" in source, (
+        "array_to_string est STABLE — l'envelopper dans un helper SQL IMMUTABLE"
+    )
+    # Colonne et index restent en API typée (anti-pattern : raw SQL pour ces ops).
+    assert "op.add_column(" in source, "Colonne via API typée op.add_column requise"
+    assert "op.create_index(" in source, "Index via API typée op.create_index requis"
+    # op.execute n'est toléré QUE pour le helper fonction (aucune API typée n'existe).
+    for line in source.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("op.execute("):
+            assert (
+                "_CREATE_FN" in line or "FUNCTION" in line
+            ), f"op.execute raw interdit hors CREATE/DROP FUNCTION : {stripped}"

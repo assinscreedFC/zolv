@@ -12,6 +12,7 @@ import math
 import uuid
 
 import pytest
+from sqlalchemy import text as sa_text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models.chunk import Chunk
@@ -43,6 +44,13 @@ async def seeded_session(db_session: AsyncSession) -> AsyncGenerator[AsyncSessio
     search_vector : peuplée automatiquement par Postgres (Computed STORED migration 0003).
     Teardown : DELETE des documents seedés (cascade sur chunks pour isolation).
     """
+    # --- Isolation : table propre AVANT seed ---
+    # Le teardown ci-dessous peut être avalé par le bug pytest-asyncio 0.24 /
+    # Windows (Event loop closed) → des lignes d'un test précédent peuvent subsister
+    # et violer ix_documents_source_url. On garantit un état propre au setup.
+    await db_session.execute(sa_text("DELETE FROM documents"))
+    await db_session.commit()
+
     # --- Documents ---
     doc_crawl = Document(
         id=uuid.uuid4(),
@@ -179,10 +187,10 @@ async def seeded_session(db_session: AsyncSession) -> AsyncGenerator[AsyncSessio
 
     yield db_session
 
-    # Teardown : DELETE des documents (CASCADE supprime les chunks)
-    for doc in [doc_crawl, doc_upload_1, doc_upload_2]:
-        await db_session.delete(doc)
-    await db_session.commit()
+    # Pas de teardown DELETE ici : l'isolation est garantie par le nettoyage AU SETUP
+    # (DELETE FROM documents en début de fixture). Un teardown async ORM déclenche le
+    # bug pytest-asyncio 0.24 / Windows « Future attached to a different loop » lors du
+    # cascade_iterator. Le prochain test repart de toute façon d'une table propre.
 
 
 # Import nécessaire pour le type hint de la fixture async generator

@@ -38,13 +38,16 @@ class Chunk(Base):
     vector: Mapped[list[float] | None] = mapped_column(Vector(1024), nullable=True)
 
     # TSVECTOR générée STORED par Postgres (migration 0003, RAG-01)
-    # Expression : setweight headings (B) + text (D), config 'french'
+    # Expression : setweight headings (B) + text (D), config 'french'::regconfig
+    # Immutabilité (requise par colonne GENERATED) : ::regconfig = forme IMMUTABLE de
+    # to_tsvector ; array_to_string (STABLE) enveloppé dans zolv_immutable_array_to_string
+    # (helper IMMUTABLE créé par migration 0003). Doit rester identique à _TSVECTOR_EXPR.
     # Ne pas insérer manuellement — Postgres la maintient automatiquement
     search_vector: Mapped[str | None] = mapped_column(
         TSVECTOR,
         sa.Computed(
-            "setweight(to_tsvector('french', COALESCE(array_to_string(headings, ' '), '')), 'B') "
-            "|| setweight(to_tsvector('french', COALESCE(text, '')), 'D')",
+            "setweight(to_tsvector('french'::regconfig, COALESCE(zolv_immutable_array_to_string(headings, ' '), '')), 'B') "
+            "|| setweight(to_tsvector('french'::regconfig, COALESCE(text, '')), 'D')",
             persisted=True,
         ),
         nullable=True,
