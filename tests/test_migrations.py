@@ -1,8 +1,10 @@
-"""Tests pour la migration baseline Alembic (plan 01-02).
+"""Tests pour les migrations Alembic (plans 01-02 et 02-02).
 
-Ces tests valident la structure de la migration sans nécessiter une vraie connexion Postgres.
+Ces tests valident la structure des migrations sans nécessiter une vraie connexion Postgres.
 Le vrai `alembic upgrade head` est vérifié en smoke au plan 03 (docker compose run --rm migrate).
 """
+import importlib.util
+import pathlib
 
 
 def test_baseline_revision_metadata() -> None:
@@ -49,4 +51,68 @@ def test_baseline_is_idempotent() -> None:
     )
     assert "DROP EXTENSION IF EXISTS vector" in source, (
         "Le downgrade doit utiliser 'DROP EXTENSION IF EXISTS vector' pour l'idempotence"
+    )
+
+
+# ---------------------------------------------------------------------------
+# Tests migration 0002 — documents + chunks + HNSW (plan 02-02)
+# ---------------------------------------------------------------------------
+
+def _load_migration_0002() -> object:
+    migration_path = (
+        pathlib.Path(__file__).parent.parent
+        / "alembic"
+        / "versions"
+        / "0002_documents_chunks.py"
+    )
+    spec = importlib.util.spec_from_file_location("migration_0002", migration_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)  # type: ignore[attr-defined]
+    return module
+
+
+def test_0002_revision_metadata() -> None:
+    """0002 enchaîne correctement sur 0001."""
+    module = _load_migration_0002()
+    assert module.revision == "0002", f"revision attendue '0002', obtenue '{module.revision}'"  # type: ignore[attr-defined]
+    assert module.down_revision == "0001", (  # type: ignore[attr-defined]
+        f"down_revision doit être '0001', obtenu '{module.down_revision}'"  # type: ignore[attr-defined]
+    )
+
+
+def test_0002_contains_hnsw_index() -> None:
+    """La migration utilise op.create_index avec postgresql_using='hnsw' (D-03)."""
+    source = (
+        pathlib.Path(__file__).parent.parent
+        / "alembic" / "versions" / "0002_documents_chunks.py"
+    ).read_text(encoding="utf-8")
+
+    assert 'postgresql_using="hnsw"' in source, "Index HNSW manquant (D-03)"
+    assert "vector_cosine_ops" in source, "postgresql_ops vector_cosine_ops manquant"
+    assert "Vector(1024)" in source, "Type Vector(1024) manquant (D-03)"
+
+
+def test_0002_contains_cascade() -> None:
+    """La FK document_id a ondelete='CASCADE' (D-11, T-2-04)."""
+    source = (
+        pathlib.Path(__file__).parent.parent
+        / "alembic" / "versions" / "0002_documents_chunks.py"
+    ).read_text(encoding="utf-8")
+
+    assert 'ondelete="CASCADE"' in source, "ondelete=CASCADE manquant sur document_id"
+
+
+def test_0002_downgrade_drops_tables_in_order() -> None:
+    """downgrade() supprime chunks avant documents (contrainte FK)."""
+    source = (
+        pathlib.Path(__file__).parent.parent
+        / "alembic" / "versions" / "0002_documents_chunks.py"
+    ).read_text(encoding="utf-8")
+
+    downgrade_section = source[source.index("def downgrade"):]
+    chunks_pos = downgrade_section.index('"chunks"')
+    documents_pos = downgrade_section.index('"documents"')
+    assert chunks_pos < documents_pos, (
+        "downgrade() doit supprimer 'chunks' avant 'documents' (contrainte FK)"
     )
