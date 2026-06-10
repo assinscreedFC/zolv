@@ -55,6 +55,8 @@ services:
     env_file: .env
     ports:
       - "8000:8000"
+    volumes:
+      - uploads_tmp:/tmp/uploads
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -65,11 +67,35 @@ services:
     build: .
     command: ["arq", "src.worker.WorkerSettings"]
     env_file: .env
+    volumes:
+      - uploads_tmp:/tmp/uploads
     depends_on:
       migrate:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
+
+  # --- Embeddings self-host (Infinity bge-m3 CPU — D-01/D-02/T-2-02) ---
+
+  embeddings:
+    image: michaelf34/infinity:latest-cpu
+    environment:
+      INFINITY_MODEL_ID: "BAAI/bge-m3"
+      INFINITY_ENGINE: "optimum"
+      INFINITY_PORT: "7997"
+    volumes:
+      - infinity_cache:/app/.cache
+    healthcheck:
+      # python, pas curl — image sans curl (cohérent avec litellm healthcheck)
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:7997/health').status==200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 90s  # bge-m3 CPU warm-up: 30-90s (Open Question 2 research)
+    # T-2-02: pas de ports publics — réseau interne compose (zéro egress)
+    # Pour debug local uniquement: décommenter la ligne suivante
+    # ports:
+    #   - "7997:7997"
 
   # --- LiteLLM Proxy (BYO key routing — DEPLOY-02) ---
 
@@ -97,3 +123,5 @@ services:
 
 volumes:
   postgres_data: {}
+  uploads_tmp: {}
+  infinity_cache: {}
