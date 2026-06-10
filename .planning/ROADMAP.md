@@ -8,7 +8,7 @@ De zéro à un agent de support autonome, fiable et auditable. La séquence suit
 
 - [ ] **Phase 1: Fondation infra** - Stack Docker Compose complète opérationnelle, LiteLLM BYO key configuré
 - [ ] **Phase 2: Ingestion connaissance** - Admin peut peupler la KB via crawl et upload de fichiers
-- [ ] **Phase 3: Pipeline RAG** - Retrieval hybride pgvector+BM25, rerank cross-encoder, passages sourcés
+- [x] **Phase 3: Pipeline RAG** - Retrieval hybride pgvector+BM25, rerank cross-encoder, passages sourcés (completed 2026-06-10)
 - [ ] **Phase 4: Boucle agent + garde-fous** - Agent LangGraph complet avec décision auto-send/escalade et garde-fous anti-hallucination
 - [ ] **Phase 5: Canal widget + handoff** - Widget embeddable streaming, API `/chat`, escalade humaine contextuelle
 - [ ] **Phase 6: Dashboard + éval** - Pilotage minimal des conversations et éval offline RAGAS
@@ -58,7 +58,7 @@ De zéro à un agent de support autonome, fiable et auditable. La séquence suit
 **Plans**: 3 plans (3 waves)
   - [x] 03-01-PLAN.md — Wave 1: migration 0003 tsvector/GIN + ORM search_vector + config rerank + Infinity reranker + stubs tests RED + conftest seeding réel
   - [x] 03-02-PLAN.md — Wave 2: composants src/rag/ (RankedPassage, embed_query, retrievers vecteur+lexical, RRF, reranker Infinity)
-  - [ ] 03-03-PLAN.md — Wave 3: pipeline orchestration (D-04) + endpoint POST /admin/search monté dans main.py
+  - [x] 03-03-PLAN.md — Wave 3: pipeline orchestration (D-04) + endpoint POST /admin/search monté dans main.py
 
 ### Phase 4: Boucle agent + garde-fous
 **Goal**: L'agent résout une question client de bout en bout — de la classification à la décision auto-send ou escalade — avec des garde-fous anti-hallucination actifs
@@ -102,7 +102,7 @@ De zéro à un agent de support autonome, fiable et auditable. La séquence suit
 |-------|----------------|--------|-----------|
 | 1. Fondation infra | 0/3 | Planned | - |
 | 2. Ingestion connaissance | 0/6 | Planned | - |
-| 3. Pipeline RAG | 2/3 | In Progress|  |
+| 3. Pipeline RAG | 3/3 | Complete   | 2026-06-10 |
 | 4. Boucle agent + garde-fous | 0/TBD | Not started | - |
 | 5. Canal widget + handoff | 0/TBD | Not started | - |
 | 6. Dashboard + éval | 0/TBD | Not started | - |
