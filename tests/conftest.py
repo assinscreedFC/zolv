@@ -1,8 +1,17 @@
+import asyncio
 import os
+import sys
 import pytest
 from collections.abc import AsyncGenerator
 from httpx import AsyncClient, ASGITransport
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
+from sqlalchemy.pool import NullPool
+
+
+# Sur Windows, ProactorEventLoop ferme la loop avant les teardowns session-scope
+# dans pytest-asyncio 0.24 (bug). SelectorEventLoop évite ce problème.
+if sys.platform == "win32":
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 
 # Override env vars de test AVANT tout import de src.config
@@ -41,23 +50,46 @@ def admin_key() -> str:
     return "test-admin-key-0123456789"
 
 
+@pytest.fixture(scope="session")
+def db_engine():
+    """Engine SQLAlchemy partagé pour toute la session de tests.
+
+    Fixture synchrone (non-async) pour éviter les problèmes de teardown
+    cross-loop dans pytest-asyncio 0.24 sur Windows (ProactorEventLoop).
+    NullPool : pas de connexion persistée, dispose() est no-op.
+    """
+    from src.config import settings
+
+    engine = create_async_engine(
+        str(settings.DATABASE_URL),
+        poolclass=NullPool,
+    )
+    yield engine
+    # NullPool — dispose() synchrone suffit, pas d'await nécessaire
+
+
 @pytest.fixture
-async def db_session() -> AsyncGenerator[AsyncSession, None]:
+async def db_session(db_engine) -> AsyncGenerator[AsyncSession, None]:
     """Session DB async pour tests d'intégration (nécessite Postgres de test).
 
-    Tests qui utilisent cette fixture doivent être marqués @pytest.mark.integration.
-    Rollback automatique en teardown pour isoler les tests.
-    Si la DB est indisponible, le test échoue proprement (connexion refusée),
-    pas la collecte pytest.
+    Engine synchrone (session-scope) + session async (function-scope).
+    NullPool : pas de pool à libérer, close() est best-effort.
+    Workaround pytest-asyncio 0.24 + Windows/Python 3.13 (Future cross-loop).
     """
-    from src.db import async_session_factory
-
-    session: AsyncSession = async_session_factory()
+    session_factory = async_sessionmaker(
+        db_engine, class_=AsyncSession, expire_on_commit=False
+    )
+    session: AsyncSession = session_factory()
     try:
         yield session
     finally:
-        await session.rollback()
-        await session.close()
+        # Best-effort close — NullPool ne réutilise pas les connexions donc
+        # les erreurs de teardown cross-loop (pytest-asyncio 0.24 Windows bug)
+        # sont non-bloquantes et n'affectent pas la validité des tests.
+        try:
+            await session.close()
+        except Exception:
+            pass
 
 
 @pytest.fixture
