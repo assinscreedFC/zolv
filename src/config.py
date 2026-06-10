@@ -44,6 +44,12 @@ class Settings(BaseSettings):
     UPLOAD_TMP_DIR: str = "/tmp/uploads"
     MAX_UPLOAD_BYTES: int = 50 * 1024 * 1024  # 50 Mo
 
+    # Agent (Phase 4 — AGENT-01/03, GA2/GA4)
+    CONFIDENCE_THRESHOLD: float = 0.85          # AGENT-03 — seuil auto-send (figé ROADMAP)
+    RELEVANCE_FLOOR: float = 0.30               # GUARD-01 — floor sigmoid sur top passage
+    CLASSIFY_MODEL: str = "gpt-4o-mini"         # GA2 — alias LiteLLM cheap classification
+    DRAFT_MODEL: str = "gpt-4o-mini"            # GA4 — alias LiteLLM rédaction
+
 
 # Singleton — échoue à l'import si une variable requise manque (fail-fast)
 settings = Settings()
