@@ -72,7 +72,7 @@ De zéro à un agent de support autonome, fiable et auditable. La séquence suit
   4. L'agent auto-envoie si confiance >= 0,85 et escalade sinon — le comportement est observable via les logs
   5. L'état du graphe LangGraph persiste en Postgres : une conversation escaladée survit à un redémarrage de l'API
 **Plans**: 3 plans (3 waves)
-  - [ ] 04-01-PLAN.md — Wave 0: deps pinnées + settings agent + modèle/migration 0004 conversations + checkpointer psycopg + suite tests RED
+  - [ ] 04-01-PLAN.md — Wave 1 (RED-first foundation): deps pinnées + settings agent + modèle/migration 0004 conversations + checkpointer psycopg + suite tests RED
   - [ ] 04-02-PLAN.md — Wave 2: composants src/agent/ (AgentState, guardrails GUARD-01/02/03, nœuds classify/retrieve/draft/guardrail/decide)
   - [ ] 04-03-PLAN.md — Wave 3: graphe LangGraph + run_agent + POST /admin/agent + lifespan checkpointer (AGENT-02/03/04)
 **UI hint**: yes
