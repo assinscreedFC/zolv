@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 05-canal-widget-handoff/05-01-PLAN.md
-last_updated: "2026-06-11T09:17:20.808Z"
+stopped_at: Completed 05-canal-widget-handoff/05-02-PLAN.md
+last_updated: "2026-06-11T09:28:50.578Z"
 last_activity: 2026-06-11
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 20
-  completed_plans: 14
-  percent: 70
+  completed_plans: 15
+  percent: 75
 ---
 
 # Project State
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-06-09)
 ## Current Position
 
 Phase: 05 (canal-widget-handoff) — EXECUTING
-Plan: 2 of 5
+Plan: 3 of 5
 Status: Ready to execute
 Last activity: 2026-06-11
 
@@ -62,6 +62,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 04 P02 | 120 | 3 tasks | 9 files |
 | Phase 04 P03 | 45 | 3 tasks | 5 files |
 | Phase 05-canal-widget-handoff P01 | 6m | 3 tasks | 9 files |
+| Phase 05-canal-widget-handoff P02 | 8 | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -92,6 +93,9 @@ Recent decisions affecting current work:
 - [Phase 05-canal-widget-handoff]: slowapi 0.1.9 déclaré formellement dans pyproject.toml (déjà installé en env)
 - [Phase 05-canal-widget-handoff]: CHAT_RATE_LIMIT_CONV ajouté pour rate-limit par conversation_id (T-05-08)
 - [Phase 05-canal-widget-handoff]: test_chat_rate_limit marqué skip — non déterministe sans limiter actif en isolation
+- [Phase 05]: graph.astream stream_mode=['values','custom'] + get_stream_writer() retenu pour token streaming — conserve checkpointer Postgres (Option A RESEARCH)
+- [Phase 05]: response_format=json_object retiré de draft_node (incompatible stream=True) — JSON accumulé post-stream avec fallback JSONDecodeError
+- [Phase 05]: limiter slowapi isolé dans src/rate_limit.py + autouse fixture memory:// en test (Redis absent hors Docker)
 
 ### Pending Todos
 
@@ -103,6 +107,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-06-11T09:17:20.797Z
-Stopped at: Completed 05-canal-widget-handoff/05-01-PLAN.md
+Last session: 2026-06-11T09:28:50.567Z
+Stopped at: Completed 05-canal-widget-handoff/05-02-PLAN.md
 Resume file: None
