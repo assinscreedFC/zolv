@@ -7,15 +7,20 @@
 # - Les clés réelles sont injectées au runtime depuis .env
 
 model_list:
+  # GitHub Models (gratuit, endpoint OpenAI-compatible) — clé = token GitHub.
+  # Limites strictes (dev/dogfooding, pas prod). Pour OpenAI direct : remettre
+  # model: openai/gpt-4o[-mini] + api_key os.environ/OPENAI_API_KEY (sans api_base).
   - model_name: gpt-4o
     litellm_params:
-      model: openai/gpt-4o
-      api_key: "os.environ/OPENAI_API_KEY"
+      model: openai/openai/gpt-4o
+      api_base: "https://models.github.ai/inference"
+      api_key: "os.environ/GITHUB_MODELS_KEY"
 
   - model_name: gpt-4o-mini
     litellm_params:
-      model: openai/gpt-4o-mini
-      api_key: "os.environ/OPENAI_API_KEY"
+      model: openai/openai/gpt-4o-mini
+      api_base: "https://models.github.ai/inference"
+      api_key: "os.environ/GITHUB_MODELS_KEY"
 
   - model_name: claude-3-5-sonnet
     litellm_params:
