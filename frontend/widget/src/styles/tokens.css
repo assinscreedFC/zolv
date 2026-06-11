@@ -1,0 +1,56 @@
+/*
+ * Zolv Widget — Design Tokens
+ * Source: 05-UI-SPEC.md — valeurs EXACTES, ne pas modifier sans mise a jour UI-SPEC
+ * Injecte dans le :host Shadow DOM (pas dans document.head)
+ */
+:host {
+  /* === Spacing scale (multiples de 4) === */
+  --z-xs: 4px;
+  --z-sm: 8px;
+  --z-md: 16px;
+  --z-lg: 24px;
+  --z-xl: 32px;
+  --z-2xl: 48px;
+  --z-3xl: 64px;
+
+  /* === Couleurs (UI-SPEC Color section) === */
+  /* Dominant 60% */
+  --z-bg: #ffffff;
+  /* Secondary 30% */
+  --z-surface: #f3f4f6;
+  /* Accent 10% — surchargeable via data-accent */
+  --z-accent: #2563eb;
+  /* Texte sur fond accent */
+  --z-accent-fg: #ffffff;
+  /* Bordures */
+  --z-border: #e5e7eb;
+  /* Texte principal */
+  --z-text: #111827;
+  /* Texte discret */
+  --z-muted: #6b7280;
+  /* Erreur / destructif */
+  --z-destructive: #dc2626;
+  /* Escalade badge */
+  --z-warn: #f59e0b;
+  /* Succes */
+  --z-success: #10b981;
+
+  /* === Typographie (UI-SPEC Typography section) === */
+  --z-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  /* Tailles */
+  --z-text-label: 12px;
+  --z-text-body: 14px;
+  --z-text-heading: 16px;
+  --z-text-display: 20px;
+
+  /* Poids (exactement 2) */
+  --z-weight-regular: 400;
+  --z-weight-semibold: 600;
+
+  /* Line heights */
+  --z-lh-label: 1.4;
+  --z-lh-body: 1.5;
+  --z-lh-heading: 1.2;
+  --z-lh-display: 1.2;
+}

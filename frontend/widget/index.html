@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Zolv Widget — Dev Harness</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 40px;
+        font-family: sans-serif;
+        background: #f9fafb;
+        min-height: 100vh;
+      }
+      h1 { color: #111827; }
+      p { color: #6b7280; }
+    </style>
+  </head>
+  <body>
+    <h1>Zolv Widget — Harness de développement</h1>
+    <p>Le widget chat flottant s'initialise en bas à droite.</p>
+    <p>Configuré avec <code>data-api="http://localhost:8000"</code>.</p>
+
+    <script
+      type="module"
+      src="/src/main.tsx"
+      data-api="http://localhost:8000"
+      data-title="Support"
+      data-position="bottom-right"
+    ></script>
+  </body>
+</html>

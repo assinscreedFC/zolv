@@ -1,0 +1,474 @@
+/*
+ * Zolv Widget — Styles des composants
+ * Scopes au Shadow DOM — toutes les classes prefixees .zw-*
+ * Source: 05-UI-SPEC.md (dimensions, etats, animations)
+ */
+
+/* === Reset minimal (isole du host) === */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* === Accessibilite : focus visible (jamais outline:none) === */
+*:focus-visible {
+  outline: 2px solid var(--z-accent);
+  outline-offset: 2px;
+}
+
+/* === Floating Bubble — 56x56px, z-index max === */
+.zw-bubble {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--z-accent);
+  color: var(--z-accent-fg);
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2147483647;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  transition: transform 120ms ease-out;
+  /* touch target >= 44px — la bulle est 56x56, conforme WCAG 2.5.5 */
+}
+
+.zw-bubble:hover {
+  transform: scale(1.05);
+}
+
+.zw-bubble--left {
+  right: auto;
+  left: 24px;
+}
+
+/* Animation pulse quand nouveau message et panel ferme */
+@keyframes zw-pulse {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+.zw-bubble--pulse {
+  animation: zw-pulse 600ms ease-in-out 2;
+}
+
+/* === Panel Chat — 360x520 desktop, 100vw/100dvh mobile === */
+.zw-panel {
+  position: fixed;
+  bottom: 88px; /* bulle 56px + gap 8px + 24px offset */
+  right: 24px;
+  width: 360px;
+  height: 520px;
+  background: var(--z-bg);
+  border: 1px solid var(--z-border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 2147483646;
+  transform-origin: bottom right;
+  /* Animation ouverture */
+  animation: zw-panel-open 180ms ease-out forwards;
+}
+
+.zw-panel--left {
+  right: auto;
+  left: 24px;
+  transform-origin: bottom left;
+}
+
+.zw-panel--hidden {
+  display: none;
+}
+
+@keyframes zw-panel-open {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+/* === Panel Header === */
+.zw-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--z-sm) var(--z-md);
+  border-bottom: 1px solid var(--z-border);
+  flex-shrink: 0;
+  background: var(--z-bg);
+}
+
+.zw-header__title {
+  font-family: var(--z-font);
+  font-size: var(--z-text-heading);
+  font-weight: var(--z-weight-semibold);
+  line-height: var(--z-lh-heading);
+  color: var(--z-text);
+}
+
+.zw-header__close {
+  /* Touch target 44x44 */
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--z-muted);
+  flex-shrink: 0;
+}
+
+.zw-header__close:hover {
+  color: var(--z-text);
+  background: var(--z-surface);
+}
+
+/* === Message List === */
+.zw-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--z-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--z-sm);
+  scroll-behavior: smooth;
+}
+
+/* Etat vide */
+.zw-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  text-align: center;
+  padding: var(--z-lg);
+  gap: var(--z-sm);
+}
+
+.zw-empty__heading {
+  font-family: var(--z-font);
+  font-size: var(--z-text-heading);
+  font-weight: var(--z-weight-semibold);
+  line-height: var(--z-lh-heading);
+  color: var(--z-text);
+}
+
+.zw-empty__body {
+  font-family: var(--z-font);
+  font-size: var(--z-text-body);
+  font-weight: var(--z-weight-regular);
+  line-height: var(--z-lh-body);
+  color: var(--z-muted);
+}
+
+/* === Message Bubble === */
+@keyframes zw-bubble-appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.zw-msg {
+  display: flex;
+  animation: zw-bubble-appear 120ms ease-out forwards;
+}
+
+.zw-msg--user {
+  justify-content: flex-end;
+}
+
+.zw-msg--assistant,
+.zw-msg--human {
+  justify-content: flex-start;
+}
+
+.zw-msg__bubble {
+  max-width: 80%;
+  padding: var(--z-sm) var(--z-md);
+  border-radius: 8px;
+  font-family: var(--z-font);
+  font-size: var(--z-text-body);
+  font-weight: var(--z-weight-regular);
+  line-height: var(--z-lh-body);
+  word-break: break-word;
+}
+
+.zw-msg--user .zw-msg__bubble {
+  background: var(--z-surface);
+  color: var(--z-text);
+}
+
+.zw-msg--assistant .zw-msg__bubble {
+  background: var(--z-accent);
+  color: var(--z-accent-fg);
+}
+
+.zw-msg--human .zw-msg__bubble {
+  background: var(--z-surface);
+  color: var(--z-text);
+  font-style: italic;
+}
+
+/* === Typing Indicator === */
+@keyframes zw-dot-bounce {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+  40%           { transform: translateY(-4px); opacity: 1; }
+}
+
+.zw-typing {
+  display: flex;
+  align-items: center;
+  gap: var(--z-xs);
+  padding: var(--z-sm) var(--z-md);
+}
+
+.zw-typing__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--z-accent-fg);
+  animation: zw-dot-bounce 1.2s ease-in-out infinite;
+}
+
+.zw-typing__dot:nth-child(1) { animation-delay: 0ms; }
+.zw-typing__dot:nth-child(2) { animation-delay: 160ms; }
+.zw-typing__dot:nth-child(3) { animation-delay: 320ms; }
+
+.zw-typing__label {
+  font-family: var(--z-font);
+  font-size: var(--z-text-label);
+  font-weight: var(--z-weight-regular);
+  line-height: var(--z-lh-label);
+  color: var(--z-muted);
+  margin-left: var(--z-xs);
+}
+
+/* Bulle assistant wrappant l'indicateur */
+.zw-typing-wrapper {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.zw-typing-bubble {
+  background: var(--z-accent);
+  border-radius: 8px;
+  padding: var(--z-sm) var(--z-md);
+  display: flex;
+  align-items: center;
+  gap: var(--z-xs);
+}
+
+/* === Citations === */
+.zw-citations {
+  margin-top: var(--z-xs);
+  display: flex;
+  flex-direction: column;
+  gap: var(--z-xs);
+}
+
+.zw-citations__label {
+  font-family: var(--z-font);
+  font-size: var(--z-text-label);
+  font-weight: var(--z-weight-regular);
+  line-height: var(--z-lh-label);
+  color: var(--z-muted);
+}
+
+.zw-chip {
+  display: inline-block;
+  background: var(--z-surface);
+  border: 1px solid var(--z-border);
+  border-radius: 4px;
+  padding: 0 var(--z-sm);
+  height: 28px;
+  line-height: 28px;
+  font-family: var(--z-font);
+  font-size: var(--z-text-label);
+  font-weight: var(--z-weight-regular);
+  color: var(--z-text);
+  text-decoration: none;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: default;
+}
+
+a.zw-chip {
+  cursor: pointer;
+  color: var(--z-accent);
+}
+
+a.zw-chip:hover {
+  text-decoration: underline;
+}
+
+/* === Escalation Notice === */
+.zw-escalation {
+  margin: var(--z-sm) 0;
+  padding: var(--z-sm) var(--z-md);
+  background: rgba(245, 158, 11, 0.12);
+  border-left: 3px solid var(--z-warn);
+  border-radius: 4px;
+  font-family: var(--z-font);
+  font-size: var(--z-text-body);
+  font-weight: var(--z-weight-regular);
+  line-height: var(--z-lh-body);
+  color: var(--z-text);
+}
+
+/* === Error Banner === */
+@keyframes zw-banner-appear {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.zw-error-banner {
+  padding: var(--z-sm) var(--z-md);
+  background: var(--z-destructive);
+  color: #ffffff;
+  font-family: var(--z-font);
+  font-size: var(--z-text-body);
+  font-weight: var(--z-weight-regular);
+  line-height: var(--z-lh-body);
+  animation: zw-banner-appear 150ms ease-out forwards;
+  flex-shrink: 0;
+}
+
+/* === Input Area === */
+.zw-input-area {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--z-sm);
+  padding: var(--z-sm) var(--z-md);
+  border-top: 1px solid var(--z-border);
+  background: var(--z-surface);
+  flex-shrink: 0;
+}
+
+.zw-textarea {
+  flex: 1;
+  resize: none;
+  border: 1px solid var(--z-border);
+  border-radius: 6px;
+  padding: var(--z-sm);
+  font-family: var(--z-font);
+  font-size: var(--z-text-body);
+  font-weight: var(--z-weight-regular);
+  line-height: var(--z-lh-body);
+  color: var(--z-text);
+  background: var(--z-bg);
+  min-height: 36px;
+  max-height: calc(4 * 1.5 * var(--z-text-body) + 2 * var(--z-sm));
+  overflow-y: auto;
+  transition: border-color 120ms ease-out;
+}
+
+.zw-textarea::placeholder {
+  color: var(--z-muted);
+}
+
+.zw-textarea:focus {
+  outline: none;
+  border-color: var(--z-accent);
+  outline: 2px solid var(--z-accent);
+  outline-offset: -2px;
+}
+
+.zw-textarea:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* === Send Button — 40x40 dans cible 44x44 === */
+.zw-send-wrapper {
+  /* Cible tactile 44x44 */
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.zw-send {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--z-accent);
+  color: var(--z-accent-fg);
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 120ms ease-out;
+}
+
+.zw-send:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.zw-send:not(:disabled):hover {
+  opacity: 0.9;
+}
+
+/* Spinner pour etat loading */
+@keyframes zw-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.zw-send--loading svg {
+  animation: zw-spin 700ms linear infinite;
+}
+
+/* === Responsive mobile (<= 480px) === */
+@media (max-width: 480px) {
+  .zw-panel {
+    width: 100vw;
+    height: 100dvh;
+    bottom: 0;
+    right: 0;
+    border-radius: 0;
+    border: none;
+  }
+
+  .zw-panel--left {
+    left: 0;
+  }
+}
+
+/* === Reduced motion === */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0ms !important;
+    transition-duration: 0ms !important;
+  }
+}
