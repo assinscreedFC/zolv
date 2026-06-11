@@ -10,7 +10,8 @@ De zéro à un agent de support autonome, fiable et auditable. La séquence suit
 - [ ] **Phase 2: Ingestion connaissance** - Admin peut peupler la KB via crawl et upload de fichiers
 - [x] **Phase 3: Pipeline RAG** - Retrieval hybride pgvector+BM25, rerank cross-encoder, passages sourcés
  (completed 2026-06-10)
-- [x] **Phase 4: Boucle agent + garde-fous** - Agent LangGraph complet avec décision auto-send/escalade et garde-fous anti-hallucination (completed 2026-06-11)
+- [x] **Phase 4: Boucle agent + garde-fous** - Agent LangGraph complet avec décision auto-send/escalade et garde-fous anti-hallucination
+ (completed 2026-06-11)
 - [ ] **Phase 5: Canal widget + handoff** - Widget embeddable streaming, API `/chat`, escalade humaine contextuelle
 - [ ] **Phase 6: Dashboard + éval** - Pilotage minimal des conversations et éval offline RAGAS
 
@@ -86,7 +87,12 @@ De zéro à un agent de support autonome, fiable et auditable. La séquence suit
   2. La réponse de l'agent s'affiche en streaming (SSE ou WebSocket) — les tokens arrivent progressivement dans le widget
   3. L'endpoint `POST /chat` accepte un message JSON et retourne une réponse (synchrone ou streaming)
   4. Une conversation à faible confiance apparaît dans l'inbox humaine avec l'historique complet et le brouillon de l'agent
-**Plans**: TBD
+**Plans**: 5 plans (4 waves)
+  - [x] 05-01-PLAN.md — Wave 1 (RED-first foundation): slowapi + Settings CORS/rate-limit + migration 0005 messages + modèle Message + suite tests RED (14)
+  - [ ] 05-02-PLAN.md — Wave 2: run_agent_stream (LangGraph astream + get_stream_writer) + draft token streaming + POST /chat public SSE + CORS/rate-limit (CHAN-02/03)
+  - [ ] 05-03-PLAN.md — Wave 3: router /admin/inbox (liste + détail + reply→resolved) X-Admin-Key (HAND-01/02)
+  - [ ] 05-04-PLAN.md — Wave 3: widget React/Vite IIFE Shadow DOM + useChat SSE + 12 composants (CHAN-01/02)
+  - [ ] 05-05-PLAN.md — Wave 4: inbox SPA React + Dockerfile frontend-builder + StaticFiles + checkpoint e2e (HAND-01/02)
 **UI hint**: yes
 
 ### Phase 6: Dashboard + éval
@@ -108,5 +114,5 @@ De zéro à un agent de support autonome, fiable et auditable. La séquence suit
 | 2. Ingestion connaissance | 0/6 | Planned | - |
 | 3. Pipeline RAG | 3/3 | Complete   | 2026-06-10 |
 | 4. Boucle agent + garde-fous | 3/3 | Complete   | 2026-06-11 |
-| 5. Canal widget + handoff | 0/TBD | Not started | - |
+| 5. Canal widget + handoff | 1/5 | In Progress|  |
 | 6. Dashboard + éval | 0/TBD | Not started | - |

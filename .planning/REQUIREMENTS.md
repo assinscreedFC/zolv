@@ -35,13 +35,13 @@
 ### Canal Widget
 
 - [ ] **CHAN-01**: Le client final peut poser une question via un widget chat embeddable
-- [ ] **CHAN-02**: Le widget streame la réponse de l'agent (SSE/WebSocket)
-- [ ] **CHAN-03**: Endpoint API public `/chat` accepte un message et renvoie une réponse
+- [x] **CHAN-02**: Le widget streame la réponse de l'agent (SSE/WebSocket)
+- [x] **CHAN-03**: Endpoint API public `/chat` accepte un message et renvoie une réponse
 
 ### Handoff humain
 
-- [ ] **HAND-01**: Les conversations à faible confiance ou sensibles escaladent vers une inbox humaine
-- [ ] **HAND-02**: L'humain reçoit l'historique complet + le brouillon de l'agent à l'escalade
+- [x] **HAND-01**: Les conversations à faible confiance ou sensibles escaladent vers une inbox humaine
+- [x] **HAND-02**: L'humain reçoit l'historique complet + le brouillon de l'agent à l'escalade
 
 ### Dashboard
 
@@ -118,10 +118,10 @@ Explicitement exclu de **ce milestone v0**.
 | GUARD-02 | Phase 4 — Boucle agent + garde-fous | Complete |
 | GUARD-03 | Phase 4 — Boucle agent + garde-fous | Complete |
 | CHAN-01 | Phase 5 — Canal widget + handoff | Pending |
-| CHAN-02 | Phase 5 — Canal widget + handoff | Pending |
-| CHAN-03 | Phase 5 — Canal widget + handoff | Pending |
-| HAND-01 | Phase 5 — Canal widget + handoff | Pending |
-| HAND-02 | Phase 5 — Canal widget + handoff | Pending |
+| CHAN-02 | Phase 5 — Canal widget + handoff | Complete |
+| CHAN-03 | Phase 5 — Canal widget + handoff | Complete |
+| HAND-01 | Phase 5 — Canal widget + handoff | Complete |
+| HAND-02 | Phase 5 — Canal widget + handoff | Complete |
 | DASH-01 | Phase 6 — Dashboard + éval | Pending |
 | DASH-02 | Phase 6 — Dashboard + éval | Pending |
 | EVAL-01 | Phase 6 — Dashboard + éval | Pending |

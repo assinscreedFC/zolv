@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: verifying
-stopped_at: Completed 04-03-PLAN.md
-last_updated: "2026-06-11T02:23:33.171Z"
+status: executing
+stopped_at: Completed 05-canal-widget-handoff/05-01-PLAN.md
+last_updated: "2026-06-11T09:17:20.808Z"
 last_activity: 2026-06-11
 progress:
   total_phases: 6
   completed_phases: 3
-  total_plans: 15
-  completed_plans: 13
-  percent: 87
+  total_plans: 20
+  completed_plans: 14
+  percent: 70
 ---
 
 # Project State
@@ -21,13 +21,13 @@ progress:
 See: .planning/PROJECT.md (updated 2026-06-09)
 
 **Core value:** Agent résout les tickets de façon fiable et auditable — citation obligatoire, score confiance, éval au cœur. La confiance prime sur l'autonomie maximale.
-**Current focus:** Phase 04 — boucle-agent-garde-fous
+**Current focus:** Phase 05 — canal-widget-handoff
 
 ## Current Position
 
-Phase: 5
-Plan: Not started
-Status: Phase complete — ready for verification
+Phase: 05 (canal-widget-handoff) — EXECUTING
+Plan: 2 of 5
+Status: Ready to execute
 Last activity: 2026-06-11
 
 Progress: [░░░░░░░░░░] 0%
@@ -61,6 +61,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 04 P01 | 176m | 3 tasks | 15 files |
 | Phase 04 P02 | 120 | 3 tasks | 9 files |
 | Phase 04 P03 | 45 | 3 tasks | 5 files |
+| Phase 05-canal-widget-handoff P01 | 6m | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -88,6 +89,9 @@ Recent decisions affecting current work:
 - [Phase 04]: build_graph(checkpointer, session=None) — session optionnelle pour compatibilite tests unitaires (wrappers transparents) vs run_agent (injection partial)
 - [Phase 04]: Wrappers transparents dans build_graph pour patchabilite pytest — module-attribute reference au moment invocation
 - [Phase 04]: runner.py importe checkpointer via module reference (pas import direct) pour que patch test_runner fonctionne
+- [Phase 05-canal-widget-handoff]: slowapi 0.1.9 déclaré formellement dans pyproject.toml (déjà installé en env)
+- [Phase 05-canal-widget-handoff]: CHAT_RATE_LIMIT_CONV ajouté pour rate-limit par conversation_id (T-05-08)
+- [Phase 05-canal-widget-handoff]: test_chat_rate_limit marqué skip — non déterministe sans limiter actif en isolation
 
 ### Pending Todos
 
@@ -99,6 +103,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-06-11T02:16:10.075Z
-Stopped at: Completed 04-03-PLAN.md
+Last session: 2026-06-11T09:17:20.797Z
+Stopped at: Completed 05-canal-widget-handoff/05-01-PLAN.md
 Resume file: None
