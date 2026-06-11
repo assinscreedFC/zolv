@@ -12,7 +12,8 @@ De zéro à un agent de support autonome, fiable et auditable. La séquence suit
  (completed 2026-06-10)
 - [x] **Phase 4: Boucle agent + garde-fous** - Agent LangGraph complet avec décision auto-send/escalade et garde-fous anti-hallucination
  (completed 2026-06-11)
-- [x] **Phase 5: Canal widget + handoff** - Widget embeddable streaming, API `/chat`, escalade humaine contextuelle (completed 2026-06-11)
+- [x] **Phase 5: Canal widget + handoff** - Widget embeddable streaming, API `/chat`, escalade humaine contextuelle
+ (completed 2026-06-11)
 - [ ] **Phase 6: Dashboard + éval** - Pilotage minimal des conversations et éval offline RAGAS
 
 ## Phase Details
@@ -103,7 +104,10 @@ De zéro à un agent de support autonome, fiable et auditable. La séquence suit
   1. L'admin peut lister les conversations depuis le dashboard avec leur statut (résolue / escaladée)
   2. Le dashboard affiche le taux de résolution et le nombre d'escalades sur une période donnée
   3. La commande d'éval RAGAS s'exécute contre le golden dataset et produit un rapport avec faithfulness, answer relevancy et context precision
-**Plans**: TBD
+**Plans**: 3 plans (2 waves)
+  - [ ] 06-01-PLAN.md — Backend RED->GREEN : router /admin/conversations + /admin/stats (agg SQL, eval channel exclu)
+  - [ ] 06-02-PLAN.md — Eval CLI RAGAS offline : src/eval + golden.jsonl + deps [eval] (souverain LiteLLM)
+  - [ ] 06-03-PLAN.md — Frontend Dashboard : vue SPA (cartes KPI + table conversations), tokens Phase 5
 **UI hint**: yes
 
 ## Progress
@@ -115,4 +119,4 @@ De zéro à un agent de support autonome, fiable et auditable. La séquence suit
 | 3. Pipeline RAG | 3/3 | Complete   | 2026-06-10 |
 | 4. Boucle agent + garde-fous | 3/3 | Complete   | 2026-06-11 |
 | 5. Canal widget + handoff | 5/5 | Complete   | 2026-06-11 |
-| 6. Dashboard + éval | 0/TBD | Not started | - |
+| 6. Dashboard + éval | 0/3 | Planned | - |
