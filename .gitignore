@@ -41,5 +41,10 @@ postgres_data/
 .DS_Store
 Thumbs.db
 
+# Frontend
+node_modules/
+frontend/widget/dist/
+frontend/inbox/dist/
+
 # Planning docs archived in _planning-archive repo, not tracked here
 .planning/
