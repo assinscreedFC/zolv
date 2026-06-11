@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     # Appel Infinity direct (pas via LiteLLM) — Pattern 5 RESEARCH.md
     RERANK_MODEL: str = "BAAI/bge-reranker-v2-m3"
     RERANK_BASE_URL: str = "http://embeddings:7997"
+    # Désactivable pour un déploiement léger 1-modèle (Infinity ne sert que bge-m3) :
+    # le pipeline retombe alors sur l'ordre RRF (dégradé mais fonctionnel).
+    RERANK_ENABLED: bool = True
 
     # Bornes crawl anti-DoS (D-04 / T-2-08)
     CRAWL_MAX_PAGES: int = 200

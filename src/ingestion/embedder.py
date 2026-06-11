@@ -36,6 +36,8 @@ async def embed_texts(texts: list[str]) -> list[list[float]]:
     response = await client.embeddings.create(
         model=settings.EMBED_MODEL,
         input=texts,
+        # Infinity 0.0.77 exige encoding_format='float'|'base64' (rejette null en 422).
+        encoding_format="float",
     )
     vectors = [item.embedding for item in response.data]
 

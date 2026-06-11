@@ -82,9 +82,20 @@ services:
     environment:
       # Semicolon-separated multi-model: bge-m3 (embed) + bge-reranker-v2-m3 (rerank RAG-02)
       # Pattern 7 RESEARCH.md — github.com/michaelfeil/infinity README
-      INFINITY_MODEL_ID: "BAAI/bge-m3;BAAI/bge-reranker-v2-m3"
-      INFINITY_ENGINE: "optimum"
+      # 1 seul modèle (bge-m3 embeddings) — charger bge-m3 + reranker ensemble OOM-kill
+      # /se bloque sur cette machine (8-11 Go). Rerank désactivé côté app (RERANK_ENABLED=false)
+      # → pipeline retombe sur l'ordre RRF. Rétablir le reranker quand plus de RAM dispo.
+      INFINITY_MODEL_ID: "BAAI/bge-m3"
+      # Moteur torch (pas optimum/ONNX) : l'optimisation ONNX d'optimum spike la RAM
+      # au 1er boot et OOM-kill (exit 137). torch charge direct, pic plus bas.
+      INFINITY_ENGINE: "torch"
+      # BetterTransformer (optimum) bloque le démarrage du serveur HTTP après warmup
+      # sur cette machine CPU — désactivé pour qu'Infinity binde bien sur :7997.
+      INFINITY_BETTERTRANSFORMER: "false"
       INFINITY_PORT: "7997"
+    # Infinity 0.0.77 exige la sous-commande `v2` (sinon "No command given" → serveur
+    # jamais démarré). v2 lit les variables INFINITY_* ci-dessus.
+    command: ["v2"]
     volumes:
       - infinity_cache:/app/.cache
     healthcheck:

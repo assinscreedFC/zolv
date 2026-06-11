@@ -63,6 +63,10 @@ async def run_agent_stream(
                 if isinstance(chunk, dict):
                     final_state.update(chunk)
 
+        # Persister les écritures du graphe (decide_node UPDATE status/draft via flush
+        # uniquement) — sans ce commit, l'escalade ne remonte jamais dans l'inbox.
+        await session.commit()
+
         # Event terminal selon la décision de decide_node
         decision = final_state.get("decision")
         if decision == "auto_sent":

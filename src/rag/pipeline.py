@@ -9,6 +9,7 @@ transactions).
 """
 from __future__ import annotations
 
+import logging
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,6 +21,23 @@ from src.rag.models import RankedPassage
 from src.rag.reranker import rerank
 from src.rag.retriever_lexical import lexical_retrieve
 from src.rag.retriever_vector import vector_retrieve
+
+logger = logging.getLogger(__name__)
+
+
+def _passage_to_ranked(p: dict, score: float) -> RankedPassage:
+    """Construit un RankedPassage depuis un dict passage (fallback sans rerank)."""
+    return RankedPassage(
+        text=p["text"],
+        score=score,
+        document_id=p["document_id"],
+        title=p["title"],
+        source_url=p["source_url"],
+        filename=p["filename"],
+        page_no=p["page_no"],
+        headings=p["headings"],
+        chunk_index=p["chunk_index"],
+    )
 
 
 async def retrieve(
@@ -98,10 +116,23 @@ async def retrieve(
     if not passages:
         return []
 
-    # Étape 5 — rerank via Infinity cross-encoder
-    return await rerank(
-        query,
-        passages,
-        model=settings.RERANK_MODEL,
-        top_n=top_n,
-    )
+    # Étape 5 — rerank via Infinity cross-encoder.
+    # Tolérant : si le rerank est désactivé (RERANK_ENABLED=false, ex. déploiement
+    # 1-modèle sans reranker) ou indisponible, on retombe sur l'ordre RRF avec un
+    # score synthétique décroissant — le pipeline reste fonctionnel (dégradé).
+    if settings.RERANK_ENABLED:
+        try:
+            return await rerank(
+                query,
+                passages,
+                model=settings.RERANK_MODEL,
+                top_n=top_n,
+            )
+        except Exception:
+            logger.warning("rerank indisponible — fallback ordre RRF", exc_info=True)
+
+    n = len(passages)
+    return [
+        _passage_to_ranked(p, score=1.0 - i / n)
+        for i, p in enumerate(passages[:top_n])
+    ]
