@@ -45,8 +45,8 @@
 
 ### Dashboard
 
-- [ ] **DASH-01**: Admin peut voir la liste des conversations
-- [ ] **DASH-02**: Admin peut voir le taux de résolution et le nombre d'escalades
+- [x] **DASH-01**: Admin peut voir la liste des conversations
+- [x] **DASH-02**: Admin peut voir le taux de résolution et le nombre d'escalades
 
 ### Déploiement
 
@@ -122,8 +122,8 @@ Explicitement exclu de **ce milestone v0**.
 | CHAN-03 | Phase 5 — Canal widget + handoff | Complete |
 | HAND-01 | Phase 5 — Canal widget + handoff | Complete |
 | HAND-02 | Phase 5 — Canal widget + handoff | Complete |
-| DASH-01 | Phase 6 — Dashboard + éval | Pending |
-| DASH-02 | Phase 6 — Dashboard + éval | Pending |
+| DASH-01 | Phase 6 — Dashboard + éval | Complete |
+| DASH-02 | Phase 6 — Dashboard + éval | Complete |
 | EVAL-01 | Phase 6 — Dashboard + éval | Pending |
 
 **Coverage:**

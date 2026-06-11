@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: verifying
-stopped_at: "checkpoint:human-verify Task 4 — 05-05-PLAN.md (3/4 tasks complete)"
-last_updated: "2026-06-11T12:07:23.353Z"
+status: executing
+stopped_at: Completed 06-01-PLAN.md
+last_updated: "2026-06-11T13:03:18.604Z"
 last_activity: 2026-06-11
 progress:
   total_phases: 6
   completed_phases: 4
-  total_plans: 20
-  completed_plans: 18
-  percent: 90
+  total_plans: 23
+  completed_plans: 19
+  percent: 83
 ---
 
 # Project State
@@ -21,13 +21,13 @@ progress:
 See: .planning/PROJECT.md (updated 2026-06-09)
 
 **Core value:** Agent résout les tickets de façon fiable et auditable — citation obligatoire, score confiance, éval au cœur. La confiance prime sur l'autonomie maximale.
-**Current focus:** Phase 05 — canal-widget-handoff
+**Current focus:** Phase 06 — dashboard-eval
 
 ## Current Position
 
-Phase: 6
-Plan: Not started
-Status: Phase complete — ready for verification
+Phase: 06 (dashboard-eval) — EXECUTING
+Plan: 2 of 3
+Status: Ready to execute
 Last activity: 2026-06-11
 
 Progress: [░░░░░░░░░░] 0%
@@ -67,6 +67,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 05-canal-widget-handoff P03 | 4m | 2 tasks | 3 files |
 | Phase 05 P04 | 8 | 3 tasks | 23 files |
 | Phase 05-canal-widget-handoff P05 | 20 | 3 tasks | 25 files |
+| Phase 06 P01 | 8 | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -105,6 +106,8 @@ Recent decisions affecting current work:
 - [Phase 05]: React 18.3.1 + Vite 5.4.21 pinnes, CSS ?inline shadow root, fetch POST ReadableStream SSE, JSX text node only (T-05-06), safeUrl() http/https (T-05-18), React inline IIFE zero CDN (T-05-20)
 - [Phase 05-canal-widget-handoff]: StaticFiles mounts conditionnels (os.path.isdir) — dev sans build frontend ne casse pas API
 - [Phase 05-canal-widget-handoff]: Cle admin en state React uniquement (jamais localStorage) — T-05-21 conforme
+- [Phase 06]: Delta-based assertions dans tests stats — DB de test contient des données pré-existantes phases 1-5, assertions exactes count fragiles
+- [Phase 06]: channel != eval PREMIER filtre sur count_q ET fetch_q dans admin_dashboard — garantit isolation données eval du dashboard opérationnel
 
 ### Pending Todos
 
@@ -116,6 +119,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-06-11T11:19:11.301Z
-Stopped at: checkpoint:human-verify Task 4 — 05-05-PLAN.md (3/4 tasks complete)
+Last session: 2026-06-11T13:03:18.593Z
+Stopped at: Completed 06-01-PLAN.md
 Resume file: None
