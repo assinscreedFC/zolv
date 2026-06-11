@@ -7,9 +7,12 @@
  *
  * Pattern : lire le script en haut -> fermer sur les variables -> mount()
  */
+import { createElement } from "react";
+import { createRoot } from "react-dom/client";
 import tokensStyles from "./styles/tokens.css?inline";
 import widgetStyles from "./styles/widget.css?inline";
 import type { WidgetConfig } from "./types";
+import { Widget } from "./Widget";
 
 // Lecture synchrone des data-attributes (Pitfall 5 — avant tout await)
 const _currentScript = document.currentScript as HTMLScriptElement | null;
@@ -61,22 +64,17 @@ function mount(): void {
   const mountPoint = document.createElement("div");
   shadow.appendChild(mountPoint);
 
-  // Import dynamique de React/ReactDOM pour ne pas bloquer l'IIFE
-  // La variable config est fermee ci-dessus (pas de relecture currentScript)
-  Promise.all([
-    import("react"),
-    import("react-dom/client"),
-    import("./Widget"),
-  ]).then(([React, { createRoot }, { Widget }]) => {
-    const root = createRoot(mountPoint);
-    root.render(
-      React.createElement(Widget, {
-        apiBase: config.apiBase,
-        title: config.title,
-        position: config.position,
-      })
-    );
-  });
+  // Imports STATIQUES (React/ReactDOM/Widget bundlés dans l'IIFE) — un build IIFE
+  // mono-fichier ne supporte pas le code-splitting : un import() dynamique échoue
+  // au runtime (specifier "react" non résolu) et la bulle ne monte jamais.
+  const root = createRoot(mountPoint);
+  root.render(
+    createElement(Widget, {
+      apiBase: config.apiBase,
+      title: config.title,
+      position: config.position,
+    })
+  );
 }
 
 // Gestion DOMContentLoaded (si le script est en <head>)
