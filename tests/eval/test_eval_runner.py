@@ -310,8 +310,17 @@ class TestCLI:
         mock_write_report = MagicMock()
         mock_print_table = MagicMock()
 
+        # Patcher asyncio.run pour court-circuiter l'appel async sans créer de coroutine
+        def _fake_asyncio_run(coro: Any) -> list:
+            # Fermer la coroutine proprement pour éviter le RuntimeWarning "never awaited"
+            try:
+                coro.close()
+            except AttributeError:
+                pass
+            return stub_samples
+
         with (
-            patch("src.eval.__main__.asyncio.run", return_value=stub_samples),
+            patch("src.eval.__main__.asyncio.run", _fake_asyncio_run),
             patch("src.eval.runner.build_judge_llm", return_value=MagicMock()),
             patch("src.eval.runner.build_judge_embeddings", return_value=MagicMock()),
             patch("src.eval.__main__._ragas_evaluate", return_value=stub_result),
@@ -332,8 +341,16 @@ class TestCLI:
     ) -> None:
         """main() attrape ConnectionRefusedError et fait sys.exit(1)."""
 
+        def _raising_asyncio_run(coro: Any) -> None:
+            # Fermer proprement la coroutine avant de lever
+            try:
+                coro.close()
+            except AttributeError:
+                pass
+            raise ConnectionRefusedError("LiteLLM injoignable")
+
         with (
-            patch("src.eval.__main__.asyncio.run", side_effect=ConnectionRefusedError("LiteLLM injoignable")),
+            patch("src.eval.__main__.asyncio.run", _raising_asyncio_run),
         ):
             from src.eval.__main__ import main
             with pytest.raises(SystemExit) as excinfo:
