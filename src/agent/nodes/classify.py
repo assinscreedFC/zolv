@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import logging
 
-from langgraph.config import get_stream_writer
+from src.agent.stream_util import safe_stream_writer
 from litellm import acompletion
 
 from src.agent.state import INTENTS, AgentState
@@ -42,7 +42,7 @@ async def classify_node(state: AgentState) -> dict:
     Returns:
         dict partiel {"intent": str} — valeur dans INTENTS.
     """
-    get_stream_writer()({"type": "status", "step": "classify", "label": "Analyse en cours…"})
+    safe_stream_writer()({"type": "status", "step": "classify", "label": "Analyse en cours…"})
     try:
         response = await acompletion(
             model=settings.CLASSIFY_MODEL,

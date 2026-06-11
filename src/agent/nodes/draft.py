@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 import logging
 
-from langgraph.config import get_stream_writer
+from src.agent.stream_util import safe_stream_writer
 from litellm import acompletion
 
 from src.agent.state import AgentState
@@ -59,8 +59,8 @@ async def draft_node(state: AgentState) -> dict:
     context_block = "\n\n".join(f'[id:{p["id"]}] {p["text"]}' for p in passages)
     prompt = DRAFT_SYSTEM.format(context_block=context_block)
 
-    # Runtime-injected via contextvars — no-op si appelé hors graph (Pitfall 3 RESEARCH)
-    stream_writer = get_stream_writer()
+    # Runtime-injected via contextvars — no-op réel si appelé hors graph (safe_stream_writer)
+    stream_writer = safe_stream_writer()
 
     try:
         response = await acompletion(

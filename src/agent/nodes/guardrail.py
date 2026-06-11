@@ -12,9 +12,8 @@ Ce nœud est pur et synchrone en termes de logique — async pour uniformité La
 """
 from __future__ import annotations
 
-from langgraph.config import get_stream_writer
-
 from src.agent.guardrails import RELEVANCE_FLOOR, compute_confidence, sigmoid
+from src.agent.stream_util import safe_stream_writer
 from src.agent.state import AgentState
 from src.config import settings
 
@@ -29,7 +28,7 @@ async def guardrail_node(state: AgentState) -> dict:
         dict partiel avec 'confidence' et optionnellement 'escalation_reason'
         ou 'citations' (filtrées sur les ids valides).
     """
-    get_stream_writer()({"type": "status", "step": "guardrail", "label": "Vérification de la réponse…"})
+    safe_stream_writer()({"type": "status", "step": "guardrail", "label": "Vérification de la réponse…"})
     passages = state.get("passages") or []
     draft = state.get("draft")
     citations = state.get("citations") or []
