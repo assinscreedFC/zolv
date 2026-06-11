@@ -61,27 +61,42 @@ def override_limiter_memory():
     except Exception:
         pass
 
-    # Patch async_session_factory dans chat.py avec NullPool pour éviter
+    # Patch async_session_factory dans chat.py + admin_inbox.py avec NullPool pour éviter
     # le bug Windows pytest-asyncio (event loop fermée avant cleanup du pool)
-    try:
-        from src.config import settings
-        import src.routers.chat as chat_mod
+    from src.config import settings
 
-        _null_engine = create_async_engine(str(settings.DATABASE_URL), poolclass=NullPool)
-        _null_factory = async_sessionmaker(
-            _null_engine, class_=AsyncSession, expire_on_commit=False
-        )
-        original_factory = chat_mod.async_session_factory
+    _null_engine = create_async_engine(str(settings.DATABASE_URL), poolclass=NullPool)
+    _null_factory = async_sessionmaker(
+        _null_engine, class_=AsyncSession, expire_on_commit=False
+    )
+
+    original_factory_chat = None
+    try:
+        import src.routers.chat as chat_mod
+        original_factory_chat = chat_mod.async_session_factory
         chat_mod.async_session_factory = _null_factory
     except Exception:
-        original_factory = None
+        pass
+
+    original_factory_inbox = None
+    try:
+        import src.routers.admin_inbox as inbox_mod
+        original_factory_inbox = inbox_mod.async_session_factory
+        inbox_mod.async_session_factory = _null_factory
+    except Exception:
+        pass
 
     yield
 
     rate_limit_mod.limiter = original_limiter
-    if original_factory is not None:
+    if original_factory_chat is not None:
         try:
-            chat_mod.async_session_factory = original_factory
+            chat_mod.async_session_factory = original_factory_chat
+        except Exception:
+            pass
+    if original_factory_inbox is not None:
+        try:
+            inbox_mod.async_session_factory = original_factory_inbox
         except Exception:
             pass
 

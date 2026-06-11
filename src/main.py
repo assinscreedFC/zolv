@@ -8,7 +8,7 @@ from slowapi.errors import RateLimitExceeded
 from src.agent.checkpointer import close_checkpointer, init_checkpointer
 from src.config import settings
 from src.rate_limit import limiter
-from src.routers import admin_agent, admin_ingest, chat, health
+from src.routers import admin_agent, admin_inbox, admin_ingest, chat, health
 from src.routers import search as admin_search
 
 
@@ -48,6 +48,9 @@ def create_app() -> FastAPI:
 
     # Router public Phase 5 — CHAN-03
     app.include_router(chat.router)
+
+    # Router inbox humaine Phase 5 — HAND-01, HAND-02
+    app.include_router(admin_inbox.router)
 
     return app
 
