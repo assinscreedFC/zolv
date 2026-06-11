@@ -1,0 +1,138 @@
+"""Router admin inbox — /admin/inbox (HAND-01, HAND-02).
+
+Liste les conversations escaladées, expose l'historique complet + brouillon,
+et permet à un humain de répondre en clôturant la conversation (status=resolved).
+
+Sécurité :
+- Protégé par X-Admin-Key timing-safe (T-05-14).
+- IDOR mitigé : UUID4 non devinable + liste déjà protégée par auth (T-05-15).
+- Borne DoS sur le contenu de la réponse humaine (T-05-16).
+- PII (content) jamais loggé (T-05-17).
+"""
+from __future__ import annotations
+
+import uuid as _uuid_mod
+from uuid import UUID
+
+import sqlalchemy
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+
+from src.db import async_session_factory
+from src.models.conversation import Conversation
+from src.models.message import Message
+from src.routers.admin_auth import require_admin_key
+
+router = APIRouter(
+    prefix="/admin",
+    tags=["inbox"],
+    dependencies=[Depends(require_admin_key)],
+)
+
+
+class ReplyRequest(BaseModel):
+    """Corps de la requête POST /admin/inbox/{id}/reply.
+
+    content est borné à 5000 chars maximum (DoS protection T-05-16).
+    min_length=1 rejette les réponses vides.
+    """
+
+    content: str = Field(..., min_length=1, max_length=5000)
+
+
+@router.get("/inbox")
+async def list_escalated() -> list[dict]:
+    """Liste les conversations avec status=escalated, ordonnées par created_at DESC.
+
+    Retourne : liste de {id, status, created_at}.
+    Note sécurité : la liste n'expose pas les contenus messages (PII — T-05-17).
+    """
+    async with async_session_factory() as session:
+        result = await session.execute(
+            select(Conversation)
+            .where(Conversation.status == "escalated")
+            .order_by(Conversation.created_at.desc())
+        )
+        convs = result.scalars().all()
+
+    return [
+        {
+            "id": str(c.id),
+            "status": c.status,
+            "created_at": c.created_at.isoformat(),
+        }
+        for c in convs
+    ]
+
+
+@router.get("/inbox/{conversation_id}")
+async def get_conversation_detail(conversation_id: UUID) -> dict:
+    """Retourne l'historique complet + brouillon d'une conversation.
+
+    Retourne : {id, status, draft, messages[{role, content, created_at}]}.
+    confidence non persistée en v0 — l'inbox React tolère son absence.
+    Lève 404 si la conversation est introuvable.
+    """
+    async with async_session_factory() as session:
+        conv = await session.get(Conversation, conversation_id)
+        if conv is None:
+            raise HTTPException(status_code=404, detail="Conversation not found")
+
+        result = await session.execute(
+            select(Message)
+            .where(Message.conversation_id == conversation_id)
+            .order_by(Message.created_at.asc())
+        )
+        msgs = result.scalars().all()
+
+    return {
+        "id": str(conv.id),
+        "status": conv.status,
+        "draft": conv.draft,
+        "messages": [
+            {
+                "role": m.role,
+                "content": m.content,
+                "created_at": m.created_at.isoformat(),
+            }
+            for m in msgs
+        ],
+    }
+
+
+@router.post("/inbox/{conversation_id}/reply")
+async def send_reply(conversation_id: UUID, body: ReplyRequest) -> dict:
+    """Persiste la réponse humaine et clôt la conversation (status=resolved).
+
+    Actions :
+    1. Ajoute un Message(role='human') dans la conversation.
+    2. Passe conversation.status à 'resolved'.
+    3. Commit transactionnel — les deux opérations réussissent ou échouent ensemble.
+
+    Note sécurité : body.content n'est jamais loggé (PII — T-05-17).
+    Lève 404 si la conversation est introuvable.
+    """
+    async with async_session_factory() as session:
+        conv = await session.get(Conversation, conversation_id)
+        if conv is None:
+            raise HTTPException(status_code=404, detail="Conversation not found")
+
+        # Persiste la réponse humaine — PII, jamais loggé (T-05-17)
+        human_msg = Message(
+            conversation_id=conversation_id,
+            role="human",
+            content=body.content,
+        )
+        session.add(human_msg)
+
+        # Clôt la conversation
+        await session.execute(
+            sqlalchemy.update(Conversation)
+            .where(Conversation.id == conversation_id)
+            .values(status="resolved")
+        )
+
+        await session.commit()
+
+    return {"status": "resolved"}
