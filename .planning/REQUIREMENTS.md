@@ -21,16 +21,16 @@
 
 ### Agent
 
-- [ ] **AGENT-01**: L'agent classifie l'intention du message entrant
-- [ ] **AGENT-02**: L'agent rédige une réponse contrainte au contexte récupéré (boucle LangGraph classify→retrieve→draft→guardrail→decide)
-- [ ] **AGENT-03**: L'agent auto-envoie si confiance ≥ 0,85, sinon escalade
-- [ ] **AGENT-04**: L'état du graphe persiste en Postgres (l'escalade survit à un redémarrage)
+- [x] **AGENT-01**: L'agent classifie l'intention du message entrant
+- [x] **AGENT-02**: L'agent rédige une réponse contrainte au contexte récupéré (boucle LangGraph classify→retrieve→draft→guardrail→decide)
+- [x] **AGENT-03**: L'agent auto-envoie si confiance ≥ 0,85, sinon escalade
+- [x] **AGENT-04**: L'état du graphe persiste en Postgres (l'escalade survit à un redémarrage)
 
 ### Garde-fous
 
-- [ ] **GUARD-01**: L'agent répond uniquement depuis le contexte récupéré (pas de génération libre)
-- [ ] **GUARD-02**: Chaque réponse inclut une citation vers sa source
-- [ ] **GUARD-03**: Chaque réponse porte un score de confiance
+- [x] **GUARD-01**: L'agent répond uniquement depuis le contexte récupéré (pas de génération libre)
+- [x] **GUARD-02**: Chaque réponse inclut une citation vers sa source
+- [x] **GUARD-03**: Chaque réponse porte un score de confiance
 
 ### Canal Widget
 
@@ -110,13 +110,13 @@ Explicitement exclu de **ce milestone v0**.
 | RAG-01 | Phase 3 — Pipeline RAG | Complete |
 | RAG-02 | Phase 3 — Pipeline RAG | Complete |
 | RAG-03 | Phase 3 — Pipeline RAG | Complete |
-| AGENT-01 | Phase 4 — Boucle agent + garde-fous | Pending |
-| AGENT-02 | Phase 4 — Boucle agent + garde-fous | Pending |
-| AGENT-03 | Phase 4 — Boucle agent + garde-fous | Pending |
-| AGENT-04 | Phase 4 — Boucle agent + garde-fous | Pending |
-| GUARD-01 | Phase 4 — Boucle agent + garde-fous | Pending |
-| GUARD-02 | Phase 4 — Boucle agent + garde-fous | Pending |
-| GUARD-03 | Phase 4 — Boucle agent + garde-fous | Pending |
+| AGENT-01 | Phase 4 — Boucle agent + garde-fous | Complete |
+| AGENT-02 | Phase 4 — Boucle agent + garde-fous | Complete |
+| AGENT-03 | Phase 4 — Boucle agent + garde-fous | Complete |
+| AGENT-04 | Phase 4 — Boucle agent + garde-fous | Complete |
+| GUARD-01 | Phase 4 — Boucle agent + garde-fous | Complete |
+| GUARD-02 | Phase 4 — Boucle agent + garde-fous | Complete |
+| GUARD-03 | Phase 4 — Boucle agent + garde-fous | Complete |
 | CHAN-01 | Phase 5 — Canal widget + handoff | Pending |
 | CHAN-02 | Phase 5 — Canal widget + handoff | Pending |
 | CHAN-03 | Phase 5 — Canal widget + handoff | Pending |
