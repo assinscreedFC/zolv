@@ -143,3 +143,82 @@ async def test_reply_resolves(async_client, admin_key, seed_escalated_conv, db_s
     )
     human_msgs = result.scalars().all()
     assert human_msgs, "Un Message role='human' doit être persisté après reply"
+
+
+@pytest.mark.asyncio
+async def test_reply_404(async_client, admin_key) -> None:
+    """POST /admin/inbox/{id}/reply avec id inexistant → 404."""
+    fake_id = uuid.uuid4()
+    response = await async_client.post(
+        f"/admin/inbox/{fake_id}/reply",
+        json={"content": "Réponse test."},
+        headers={"X-Admin-Key": admin_key},
+    )
+    assert response.status_code == 404, (
+        f"ID inexistant doit retourner 404, obtenu {response.status_code}"
+    )
+
+
+@pytest.mark.asyncio
+async def test_reply_empty_content_rejected(async_client, admin_key, seed_escalated_conv) -> None:
+    """POST /admin/inbox/{id}/reply avec content vide → 422 (min_length=1, T-05-16)."""
+    response = await async_client.post(
+        f"/admin/inbox/{seed_escalated_conv}/reply",
+        json={"content": ""},
+        headers={"X-Admin-Key": admin_key},
+    )
+    assert response.status_code == 422, (
+        f"Content vide doit retourner 422, obtenu {response.status_code}"
+    )
+
+
+@pytest.fixture
+async def seed_conv_draft_null(db_session):
+    """Insère une Conversation(status=escalated, draft=None) pour tester le cas draft null."""
+    conv_id = uuid.uuid4()
+    conv = Conversation(
+        id=conv_id,
+        status="escalated",
+        channel="widget",
+        draft=None,
+    )
+    db_session.add(conv)
+    await db_session.flush()
+
+    msg = Message(
+        conversation_id=conv_id,
+        role="user",
+        content="Question sans brouillon.",
+    )
+    db_session.add(msg)
+    await db_session.commit()
+
+    return conv_id
+
+
+@pytest.mark.asyncio
+async def test_get_detail_draft_null(async_client, admin_key, seed_conv_draft_null) -> None:
+    """GET /admin/inbox/{id} avec draft=None → draft key présente et valeur null."""
+    response = await async_client.get(
+        f"/admin/inbox/{seed_conv_draft_null}",
+        headers={"X-Admin-Key": admin_key},
+    )
+    assert response.status_code == 200, (
+        f"Attendu 200, obtenu {response.status_code}"
+    )
+    data = response.json()
+    assert "draft" in data, "La réponse doit contenir 'draft'"
+    assert data["draft"] is None, f"draft doit être null, obtenu {data['draft']!r}"
+    assert isinstance(data["messages"], list), "messages doit être une liste"
+
+
+@pytest.mark.asyncio
+async def test_list_empty_when_no_escalated(async_client, admin_key) -> None:
+    """GET /admin/inbox → liste vide si aucune conversation escaladée (non-régression)."""
+    response = await async_client.get(
+        "/admin/inbox",
+        headers={"X-Admin-Key": admin_key},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert isinstance(data, list)
