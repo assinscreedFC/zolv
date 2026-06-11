@@ -54,7 +54,14 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 FROM python:3.12-slim
 
 # Utilisateur non-root (T-03-03 — sécurité : pas de root dans les containers)
-RUN groupadd -r appuser && useradd -r -g appuser appuser
+# useradd -r = system user sans home dir → on crée /home/appuser manuellement
+RUN groupadd -r appuser && useradd -r -g appuser -m -d /home/appuser appuser
+
+# Répertoires accessibles en écriture par appuser :
+# - /tmp/uploads : fichiers tmp ingestion worker
+# - /home/appuser/.cache : cache HuggingFace tokenizer (AutoTokenizer.from_pretrained)
+RUN mkdir -p /tmp/uploads /home/appuser/.cache && \
+    chown -R appuser:appuser /tmp/uploads /home/appuser
 
 WORKDIR /app
 COPY --from=builder --chown=appuser:appuser /app /app
