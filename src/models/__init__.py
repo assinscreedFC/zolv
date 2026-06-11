@@ -10,5 +10,6 @@ class Base(DeclarativeBase):
 from src.models.document import Document  # noqa: E402, F401
 from src.models.chunk import Chunk  # noqa: E402, F401
 from src.models.conversation import Conversation  # noqa: E402, F401
+from src.models.message import Message  # noqa: E402, F401
 
-__all__ = ["Base", "Document", "Chunk", "Conversation"]
+__all__ = ["Base", "Document", "Chunk", "Conversation", "Message"]
