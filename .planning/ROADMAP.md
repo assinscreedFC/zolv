@@ -14,7 +14,7 @@ De zéro à un agent de support autonome, fiable et auditable. La séquence suit
  (completed 2026-06-11)
 - [x] **Phase 5: Canal widget + handoff** - Widget embeddable streaming, API `/chat`, escalade humaine contextuelle
  (completed 2026-06-11)
-- [ ] **Phase 6: Dashboard + éval** - Pilotage minimal des conversations et éval offline RAGAS
+- [x] **Phase 6: Dashboard + éval** - Pilotage minimal des conversations et éval offline RAGAS (completed 2026-06-11)
 
 ## Phase Details
 
@@ -107,7 +107,7 @@ De zéro à un agent de support autonome, fiable et auditable. La séquence suit
 **Plans**: 3 plans (2 waves)
   - [x] 06-01-PLAN.md — Backend RED->GREEN : router /admin/conversations + /admin/stats (agg SQL, eval channel exclu)
   - [x] 06-02-PLAN.md — Eval CLI RAGAS offline : src/eval + golden.jsonl + deps [eval] (souverain LiteLLM)
-  - [ ] 06-03-PLAN.md — Frontend Dashboard : vue SPA (cartes KPI + table conversations), tokens Phase 5
+  - [x] 06-03-PLAN.md — Frontend Dashboard : vue SPA (cartes KPI + table conversations), tokens Phase 5
 **UI hint**: yes
 
 ## Progress
@@ -119,4 +119,4 @@ De zéro à un agent de support autonome, fiable et auditable. La séquence suit
 | 3. Pipeline RAG | 3/3 | Complete   | 2026-06-10 |
 | 4. Boucle agent + garde-fous | 3/3 | Complete   | 2026-06-11 |
 | 5. Canal widget + handoff | 5/5 | Complete   | 2026-06-11 |
-| 6. Dashboard + éval | 2/3 | In Progress|  |
+| 6. Dashboard + éval | 3/3 | Complete   | 2026-06-11 |
