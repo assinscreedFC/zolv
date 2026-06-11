@@ -114,3 +114,40 @@ async def test_stream_error_yields_error_event(monkeypatch) -> None:
     error_events = [e for e in events if e.get("type") == "error"]
     assert error_events, f"Aucun event error reçu après exception. Events: {events}"
     assert "message" in error_events[0], "L'event error doit contenir un champ 'message'"
+
+
+@pytest.mark.asyncio
+async def test_stream_escalated_contains_conversation_id(monkeypatch) -> None:
+    """BUG-2 guard : l'event escalated doit contenir conversation_id.
+
+    En mode 1-modèle (RERANK_ENABLED=false), toutes les réponses escaladent.
+    Le widget doit pouvoir persister le conv_id en localStorage même sur escalade.
+    """
+    from src.agent.streaming import run_agent_stream
+    import src.agent.streaming as streaming_mod
+    import src.agent.checkpointer as _checkpointer_mod
+
+    # Graphe qui produit decision="escalated" via values state
+    mock_graph = _make_mock_graph([
+        ("custom", {"type": "status", "step": "classify", "label": "Analyse…"}),
+        ("values", {"decision": "escalated", "confidence": 0.1}),
+    ])
+
+    monkeypatch.setattr(streaming_mod, "build_graph", lambda *a, **kw: mock_graph)
+    monkeypatch.setattr(
+        _checkpointer_mod, "get_checkpointer", AsyncMock(return_value=MagicMock())
+    )
+
+    conv_id = uuid.uuid4()
+    session = MagicMock()
+    session.commit = AsyncMock()
+    events = []
+    async for event in run_agent_stream("test", conv_id, session):
+        events.append(event)
+
+    escalated_events = [e for e in events if e.get("type") == "escalated"]
+    assert escalated_events, f"Aucun event escalated reçu. Events: {events}"
+    assert escalated_events[0].get("conversation_id") == str(conv_id), (
+        f"L'event escalated doit contenir conversation_id={conv_id}. "
+        f"Obtenu: {escalated_events[0]}"
+    )

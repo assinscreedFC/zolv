@@ -146,6 +146,16 @@ export function useChat(apiBase: string): UseChatReturn {
               setStatus("idle");
               setStreamingLabel("");
             } else if (event.type === "escalated") {
+              // Persister le conversation_id sur escalated aussi (BUG-2 fix)
+              const escalatedConvId =
+                (event.conversation_id as string | undefined) ??
+                convIdRef.current;
+              if (escalatedConvId) {
+                convIdRef.current = escalatedConvId;
+                if (typeof localStorage !== "undefined") {
+                  localStorage.setItem(STORAGE_KEY, escalatedConvId);
+                }
+              }
               setStatus("escalated");
               setStreamingLabel("");
             } else if (event.type === "error") {

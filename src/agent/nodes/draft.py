@@ -83,18 +83,30 @@ async def draft_node(state: AgentState) -> dict:
             delta = chunk.choices[0].delta.content or ""
             if delta:
                 full_content.append(delta)
-                stream_writer({"type": "token", "delta": delta})
+        # NB: on n'émet PAS les tokens bruts ici — le LLM génère du JSON
+        # ({"draft": "...", "citations": [...]}) donc streamer les deltas bruts
+        # afficherait du JSON dans la bulle widget (BUG-1).
+        # On parse d'abord, puis on émet le texte du draft mot par mot.
 
-        # Parse JSON concaténé — accumulé pendant le stream
+        # Parse JSON concaténé — accumulé après le stream LLM
+        draft_text: str | None = None
+        citations: list[str] = []
         try:
             data = json.loads("".join(full_content))
-            return {
-                "draft": data.get("draft"),
-                "citations": data.get("citations") or [],
-            }
+            draft_text = data.get("draft")
+            citations = data.get("citations") or []
         except json.JSONDecodeError:
             # Fallback : contenu brut comme draft, pas de citations
-            return {"draft": "".join(full_content), "citations": []}
+            draft_text = "".join(full_content)
+
+        # Streamer le texte du draft parsé mot par mot (effet visuel conservé)
+        if draft_text:
+            words = draft_text.split(" ")
+            for i, word in enumerate(words):
+                token = word if i == 0 else " " + word
+                stream_writer({"type": "token", "delta": token})
+
+        return {"draft": draft_text, "citations": citations}
 
     except Exception:
         logger.exception("draft_node streaming: erreur lors de la rédaction — draft=None")

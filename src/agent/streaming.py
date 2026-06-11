@@ -79,7 +79,9 @@ async def run_agent_stream(
             }
         else:
             # escalated ou None (chemin non déterminé)
-            yield {"type": "escalated"}
+            # Inclure conversation_id pour que le widget puisse le persister
+            # en localStorage même sur escalade (BUG-2 fix).
+            yield {"type": "escalated", "conversation_id": str(conversation_id)}
 
     except Exception:
         logger.exception("run_agent_stream: erreur non-récupérable")
