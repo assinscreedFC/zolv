@@ -12,6 +12,7 @@ from __future__ import annotations
 import dataclasses
 import logging
 
+from langgraph.config import get_stream_writer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.agent.state import AgentState
@@ -30,6 +31,7 @@ async def retrieve_node(state: AgentState, session: AsyncSession) -> dict:
     Returns:
         dict partiel {"passages": list[dict]} — passages JSON-sérialisables.
     """
+    get_stream_writer()({"type": "status", "step": "retrieve", "label": "Recherche dans la base de connaissance…"})
     passages_raw = await rag_retrieve(
         session=session,
         query=state["message"],

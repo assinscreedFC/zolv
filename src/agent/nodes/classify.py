@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import logging
 
+from langgraph.config import get_stream_writer
 from litellm import acompletion
 
 from src.agent.state import INTENTS, AgentState
@@ -33,12 +34,15 @@ Exemple : {"intent": "kb_question"}"""
 async def classify_node(state: AgentState) -> dict:
     """Classifie l'intention du message client (AGENT-01).
 
+    Émet un event de statut SSE via get_stream_writer() (Phase 5 — CHAN-02).
+
     Args:
         state: AgentState avec au minimum le champ 'message'.
 
     Returns:
         dict partiel {"intent": str} — valeur dans INTENTS.
     """
+    get_stream_writer()({"type": "status", "step": "classify", "label": "Analyse en cours…"})
     try:
         response = await acompletion(
             model=settings.CLASSIFY_MODEL,

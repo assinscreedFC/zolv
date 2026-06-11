@@ -6,12 +6,18 @@ Si aucun passage n'est disponible, retourne draft=None → signal pour escalade.
 Sécurité T-04-04 / T-04-05 :
 - Le system prompt est construit avec `.format()` sur context_block uniquement.
 - Le message client va dans le rôle `user` — jamais interpolé dans le system.
+
+Streaming Phase 5 (CHAN-02) :
+- Tokens streamés via get_stream_writer() (LangGraph contextvars).
+- response_format retiré (incompatible stream=True — Pitfall 1 RESEARCH).
+- JSON accumulé après le stream et parsé une fois le flux terminé.
 """
 from __future__ import annotations
 
 import json
 import logging
 
+from langgraph.config import get_stream_writer
 from litellm import acompletion
 
 from src.agent.state import AgentState
@@ -33,7 +39,10 @@ CONTEXTE :
 
 
 async def draft_node(state: AgentState) -> dict:
-    """Rédige un draft contraint au contexte RAG (GUARD-01).
+    """Rédige un draft contraint au contexte RAG (GUARD-01), avec token streaming.
+
+    Utilise get_stream_writer() (LangGraph contextvar) pour pousser chaque token
+    dans le flux SSE. Fonctionne en no-op si appelé hors contexte graph (tests unitaires).
 
     Args:
         state: AgentState avec 'passages' et 'message'.
@@ -50,24 +59,43 @@ async def draft_node(state: AgentState) -> dict:
     context_block = "\n\n".join(f'[id:{p["id"]}] {p["text"]}' for p in passages)
     prompt = DRAFT_SYSTEM.format(context_block=context_block)
 
+    # Runtime-injected via contextvars — no-op si appelé hors graph (Pitfall 3 RESEARCH)
+    stream_writer = get_stream_writer()
+
     try:
         response = await acompletion(
             model=settings.DRAFT_MODEL,
             api_base=settings.LITELLM_BASE_URL,
             api_key=settings.LITELLM_MASTER_KEY,
-            response_format={"type": "json_object"},
+            # NB: response_format=json_object retiré — incompatible stream=True (Pitfall 1)
+            # Le system prompt demande du JSON textuel ; on parse après accumulation
             messages=[
                 {"role": "system", "content": prompt},
                 {"role": "user", "content": state["message"]},
             ],
             max_tokens=512,
             temperature=0.1,
+            stream=True,
         )
-        data = json.loads(response.choices[0].message.content)
-        return {
-            "draft": data.get("draft"),
-            "citations": data.get("citations") or [],
-        }
+
+        full_content: list[str] = []
+        async for chunk in response:
+            delta = chunk.choices[0].delta.content or ""
+            if delta:
+                full_content.append(delta)
+                stream_writer({"type": "token", "delta": delta})
+
+        # Parse JSON concaténé — accumulé pendant le stream
+        try:
+            data = json.loads("".join(full_content))
+            return {
+                "draft": data.get("draft"),
+                "citations": data.get("citations") or [],
+            }
+        except json.JSONDecodeError:
+            # Fallback : contenu brut comme draft, pas de citations
+            return {"draft": "".join(full_content), "citations": []}
+
     except Exception:
-        logger.exception("draft_node: erreur lors de la rédaction — draft=None")
+        logger.exception("draft_node streaming: erreur lors de la rédaction — draft=None")
         return {"draft": None, "citations": []}
