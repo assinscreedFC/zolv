@@ -123,6 +123,10 @@ python -m alembic upgrade head
 python -m pytest --cov=src --cov-report=term-missing
 
 # Éval qualité RAG (nécessite LiteLLM/Infinity en service)
+# Les deps éval (ragas, langchain) sont un groupe optionnel — non installées dans l'image Docker.
+uv sync --group eval      # en local, OU dans le container :
+# docker compose exec -u root api python -m ensurepip && \
+# docker compose exec -u root api python -m pip install 'ragas==0.4.3' 'langchain-community<0.4' 'langchain-openai' 'datasets'
 python -m src.eval        # -> eval/report.json + table
 ```
 

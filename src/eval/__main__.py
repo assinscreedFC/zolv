@@ -79,8 +79,15 @@ def _get_context_precision():
 
 
 async def _collect() -> list:
+    """Collecte avec cycle de vie checkpointer — le CLI tourne hors lifespan FastAPI."""
+    from src.agent.checkpointer import close_checkpointer, init_checkpointer
     from src.eval.runner import collect_samples
-    return await collect_samples(GOLDEN_PATH)
+
+    await init_checkpointer()
+    try:
+        return await collect_samples(GOLDEN_PATH)
+    finally:
+        await close_checkpointer()
 
 
 # ---------------------------------------------------------------------------

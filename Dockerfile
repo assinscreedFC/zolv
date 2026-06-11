@@ -46,6 +46,9 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 COPY src/ ./src/
 COPY alembic/ ./alembic/
 COPY alembic.ini ./
+# Golden dataset pour l'éval RAGAS (EVAL-01) — deps eval non installées par défaut
+# (groupe optionnel [eval], voir README) mais le dataset doit être présent dans l'image
+COPY eval/ ./eval/
 
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev
