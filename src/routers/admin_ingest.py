@@ -100,7 +100,7 @@ class CrawlRequest(BaseModel):
 
 
 class DocumentResponse(BaseModel):
-    id: str
+    id: uuid.UUID
     source_type: str
     source_url: Optional[str] = None
     filename: Optional[str] = None
