@@ -2,5 +2,391 @@
  * Zolv Dashboard — Layout + composants
  * Source: 06-UI-SPEC.md Phase 6
  * NE PAS re-déclarer les tokens --z-* (définis dans tokens.css)
- * Stub Task 2b — complété Task 4
  */
+
+/* === Skeleton pulse animation === */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stat-card-skeleton,
+  .table-skeleton-row {
+    animation: none;
+  }
+}
+
+/* === Shell + nav === */
+.dashboard-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.dashboard-nav {
+  display: flex;
+  align-items: stretch;
+  height: 44px;
+  background-color: var(--z-surface);
+  border-bottom: 1px solid var(--z-border);
+  flex-shrink: 0;
+  padding: 0 var(--z-xl);
+  gap: var(--z-md);
+}
+
+.nav-tab {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--z-sm);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  font-family: var(--z-font);
+  font-size: var(--z-text-body);
+  font-weight: var(--z-weight-regular);
+  color: var(--z-muted);
+  cursor: pointer;
+  min-height: 44px;
+  transition: none;
+}
+
+.nav-tab.active {
+  font-weight: var(--z-weight-semibold);
+  color: var(--z-text);
+  border-bottom-color: var(--z-accent);
+}
+
+.nav-tab:focus-visible {
+  outline: 2px solid var(--z-accent);
+  outline-offset: 2px;
+}
+
+/* === Content area === */
+.dashboard-content {
+  flex: 1;
+  overflow-y: auto;
+}
+
+/* === Dashboard view === */
+.dashboard-view {
+  padding: var(--z-lg) var(--z-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--z-2xl);
+}
+
+.dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--z-md);
+}
+
+.dashboard-title {
+  font-size: var(--z-text-display);
+  font-weight: var(--z-weight-semibold);
+  line-height: var(--z-lh-display);
+  color: var(--z-text);
+}
+
+.dashboard-section-heading {
+  font-size: var(--z-text-heading);
+  font-weight: var(--z-weight-semibold);
+  line-height: var(--z-lh-heading);
+  color: var(--z-text);
+  margin-bottom: var(--z-md);
+}
+
+.dashboard-conversations-section {
+  display: flex;
+  flex-direction: column;
+}
+
+/* === StatCards === */
+.stat-cards-row {
+  display: flex;
+  gap: var(--z-lg);
+}
+
+.stat-card {
+  flex: 1;
+  min-width: 160px;
+  padding: var(--z-md);
+  background-color: var(--z-surface);
+  border: 1px solid var(--z-border);
+  border-radius: 8px;
+}
+
+.stat-card-number {
+  font-size: var(--z-text-heading);
+  font-weight: var(--z-weight-semibold);
+  line-height: var(--z-lh-heading);
+  color: var(--z-text);
+}
+
+.stat-card-label {
+  font-size: var(--z-text-label);
+  font-weight: var(--z-weight-regular);
+  line-height: var(--z-lh-label);
+  color: var(--z-muted);
+  margin-top: var(--z-xs);
+}
+
+.stat-card-skeleton {
+  width: 48px;
+  height: 16px;
+  background-color: var(--z-border);
+  border-radius: 4px;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.stat-card-bar {
+  height: 4px;
+  background-color: var(--z-surface);
+  border-radius: 2px;
+  margin-top: var(--z-sm);
+  overflow: hidden;
+  border: 1px solid var(--z-border);
+}
+
+.stat-card-bar-fill {
+  height: 100%;
+  background-color: var(--z-success);
+  border-radius: 2px;
+}
+
+/* === PeriodSelector === */
+.period-selector {
+  display: inline-flex;
+  align-items: center;
+}
+
+.period-btn {
+  padding: var(--z-xs) var(--z-md);
+  height: 32px;
+  font-family: var(--z-font);
+  font-size: var(--z-text-label);
+  font-weight: var(--z-weight-regular);
+  color: var(--z-text);
+  background-color: var(--z-surface);
+  border: 1px solid var(--z-border);
+  cursor: pointer;
+}
+
+.period-btn:hover:not(.active) {
+  background-color: var(--z-border);
+}
+
+.period-btn.active {
+  background-color: var(--z-accent);
+  color: var(--z-accent-fg);
+  font-weight: var(--z-weight-semibold);
+}
+
+.period-btn:focus-visible {
+  outline: 2px solid var(--z-accent);
+  outline-offset: 2px;
+  position: relative;
+  z-index: 1;
+}
+
+.period-btn-left {
+  border-radius: 4px 0 0 4px;
+  border-right: none;
+}
+
+.period-btn-mid {
+  border-radius: 0;
+  border-right: none;
+}
+
+.period-btn-right {
+  border-radius: 0 4px 4px 0;
+}
+
+/* === Table filtres === */
+.table-filters {
+  display: flex;
+  gap: 0;
+  margin-bottom: var(--z-md);
+}
+
+.filter-btn {
+  padding: var(--z-xs) var(--z-md);
+  height: 32px;
+  font-family: var(--z-font);
+  font-size: var(--z-text-label);
+  font-weight: var(--z-weight-regular);
+  color: var(--z-text);
+  background-color: var(--z-surface);
+  border: 1px solid var(--z-border);
+  border-right: none;
+  cursor: pointer;
+}
+
+.filter-btn:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.filter-btn:last-child {
+  border-radius: 0 4px 4px 0;
+  border-right: 1px solid var(--z-border);
+}
+
+.filter-btn:hover:not(.active) {
+  background-color: var(--z-border);
+}
+
+.filter-btn.active {
+  background-color: var(--z-accent);
+  color: var(--z-accent-fg);
+  font-weight: var(--z-weight-semibold);
+}
+
+.filter-btn:focus-visible {
+  outline: 2px solid var(--z-accent);
+  outline-offset: 2px;
+  position: relative;
+  z-index: 1;
+}
+
+/* === Conversations table === */
+.conversations-table-wrapper {
+  display: flex;
+  flex-direction: column;
+}
+
+.conversations-table-scroll {
+  border-radius: 8px;
+  border: 1px solid var(--z-border);
+  overflow: hidden;
+}
+
+.conversations-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.conversations-table thead tr {
+  background-color: var(--z-surface);
+  border-bottom: 1px solid var(--z-border);
+}
+
+.conversations-table th {
+  font-size: var(--z-text-label);
+  font-weight: var(--z-weight-semibold);
+  color: var(--z-muted);
+  padding: var(--z-sm) var(--z-md);
+  text-align: left;
+}
+
+.conversations-table td {
+  font-size: var(--z-text-body);
+  color: var(--z-text);
+  padding: var(--z-sm) var(--z-md);
+  border-bottom: 1px solid var(--z-border);
+}
+
+.conversations-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.table-row:hover {
+  background-color: var(--z-surface);
+}
+
+.id-cell {
+  font-family: monospace;
+  color: var(--z-muted);
+  font-size: var(--z-text-label);
+}
+
+.preview-cell {
+  color: var(--z-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 320px;
+}
+
+/* Skeleton rows */
+.table-skeleton-row {
+  height: 14px;
+  background-color: var(--z-border);
+  border-radius: 4px;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+/* Empty state */
+.table-empty {
+  padding: var(--z-xl) var(--z-md);
+  text-align: center;
+}
+
+.table-empty-heading {
+  font-size: var(--z-text-body);
+  font-weight: var(--z-weight-semibold);
+  color: var(--z-text);
+  margin-bottom: var(--z-sm);
+}
+
+.table-empty-body {
+  font-size: var(--z-text-label);
+  color: var(--z-muted);
+  font-style: italic;
+}
+
+/* Error state */
+.table-error {
+  padding: var(--z-lg) var(--z-md);
+  color: var(--z-destructive);
+  font-size: var(--z-text-body);
+}
+
+/* === Pagination === */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--z-md);
+  margin-top: var(--z-md);
+}
+
+.pagination-btn {
+  padding: var(--z-xs) var(--z-sm);
+  font-family: var(--z-font);
+  font-size: var(--z-text-label);
+  color: var(--z-text);
+  background-color: var(--z-surface);
+  border: 1px solid var(--z-border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  background-color: var(--z-border);
+}
+
+.pagination-btn:disabled,
+.pagination-btn[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pagination-btn:focus-visible {
+  outline: 2px solid var(--z-accent);
+  outline-offset: 2px;
+}
+
+.pagination-label {
+  font-size: var(--z-text-label);
+  color: var(--z-muted);
+}
+
+/* === StatusBadge auto_sent (Phase 6 extension) === */
+.status-badge.auto_sent {
+  background-color: var(--z-success);
+  color: var(--z-text);
+}
