@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Démo widget Zolv</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 48px; color: #111827; line-height: 1.6; }
+    .wrap { max-width: 680px; margin: 0 auto; }
+    h1 { font-size: 28px; }
+    code { background: #f3f4f6; padding: 2px 6px; border-radius: 4px; }
+    .note { background: #f3f4f6; padding: 16px; border-radius: 8px; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Page hôte de démonstration</h1>
+    <p>Ceci simule le site d'un client. Le widget Zolv est injecté via une seule balise
+       <code>&lt;script&gt;</code> en bas de page — il apparaît en bulle flottante en bas à droite.</p>
+    <p>Clique la bulle pour ouvrir le chat. Pose une question : la réponse arrive en streaming
+       (une fois la base de connaissance alimentée et Infinity prêt).</p>
+    <div class="note">
+      <strong>Pré-requis :</strong> stack lancée (<code>docker compose up</code>),
+      Infinity <em>healthy</em>, et au moins un document ingéré dans la KB
+      (sinon l'agent escalade « un humain va vous répondre »).
+    </div>
+  </div>
+
+  <!-- Widget Zolv : une seule balise à copier sur n'importe quel site -->
+  <script
+    src="http://localhost:8000/widget/widget.iife.js"
+    data-api="http://localhost:8000"
+    data-title="Support Zolv"
+    data-position="bottom-right"
+    data-accent="#2563EB"></script>
+</body>
+</html>
