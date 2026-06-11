@@ -86,6 +86,14 @@ def override_limiter_memory():
     except Exception:
         pass
 
+    original_factory_dash = None
+    try:
+        import src.routers.admin_dashboard as dash_mod
+        original_factory_dash = dash_mod.async_session_factory
+        dash_mod.async_session_factory = _null_factory
+    except Exception:
+        pass
+
     yield
 
     rate_limit_mod.limiter = original_limiter
@@ -97,6 +105,11 @@ def override_limiter_memory():
     if original_factory_inbox is not None:
         try:
             inbox_mod.async_session_factory = original_factory_inbox
+        except Exception:
+            pass
+    if original_factory_dash is not None:
+        try:
+            dash_mod.async_session_factory = original_factory_dash
         except Exception:
             pass
 
