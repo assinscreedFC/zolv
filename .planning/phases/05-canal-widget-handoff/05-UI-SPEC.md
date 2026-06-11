@@ -87,7 +87,7 @@ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, A
 | Border | `#E5E7EB` | `--z-border` | Panel border, input border, card divider |
 | Text primary | `#111827` | `--z-text` | All body and heading text |
 | Text muted | `#6B7280` | `--z-muted` | Timestamps, citation labels, placeholder text, confidence score |
-| Destructive | `#DC2626` | `--z-destructive` | "Mark resolved" confirmation button, error state text |
+| Destructive | `#DC2626` | `--z-destructive` | error state text + destructive confirmation text (l'action "Envoyer et clôturer" utilise `--z-accent`) |
 | Escalated badge | `#F59E0B` | `--z-warn` | Escalated status badge background in inbox |
 | Success badge | `#10B981` | `--z-success` | Resolved status badge background in inbox |
 
@@ -117,7 +117,7 @@ Mounted in Shadow DOM. All components are scoped to the shadow root.
 | `ChatPanel` | 360px×520px floating panel, 8px border-radius, 1px border `--z-border`, box-shadow | open, closed (display:none) |
 | `PanelHeader` | Panel top strip — heading text + close button (44px touch) | static |
 | `MessageList` | Scrollable list, flex column, gap 8px, padding 16px, auto-scroll to bottom on new message | empty, loading (skeleton), populated |
-| `MessageBubble` | Rounded bubble (12px radius), max-width 80%, padding 10px 14px | role=user (right-aligned, `--z-surface` bg), role=assistant (left-aligned, `--z-accent` bg, `--z-accent-fg` text), role=human (left-aligned, `--z-surface` bg, italic "Un agent vous répond :") |
+| `MessageBubble` | Rounded bubble (8px radius), max-width 80%, padding 8px 16px (`var(--z-sm) var(--z-md)`) | role=user (right-aligned, `--z-surface` bg), role=assistant (left-aligned, `--z-accent` bg, `--z-accent-fg` text), role=human (left-aligned, `--z-surface` bg, italic "Un agent vous répond :") |
 | `TypingIndicator` | Three animated dots, left-aligned like assistant bubble | visible during SSE streaming (show on first token, hide on `done` event) |
 | `CitationList` | Below assistant bubble — list of source links (title + optional URL) | hidden if no citations, max 3 shown by default (no "show more" in v0) |
 | `CitationChip` | Small pill: 12px label text, `--z-surface` bg, `--z-border` border, 4px radius, 8px padding | static link |
