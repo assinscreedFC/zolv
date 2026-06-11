@@ -13,6 +13,9 @@ dependencies = [
     "arq==0.28.0",
     "redis>=5,<6",
     # Ingestion pipeline (Phase 2)
+    # torch direct (CPU) — docling/transformers le tirent ; déclaré ici pour que
+    # [tool.uv.sources] force l'index CPU (sinon transitif = pypi CUDA + nvidia/triton)
+    "torch",
     "docling>=2.101.0",
     "transformers>=4.40.0",
     "selectolax>=0.4.6",
@@ -42,6 +45,18 @@ eval = [
     "langchain-community>=0.4.2",
     "datasets>=4.0.0",
 ]
+
+# torch CPU uniquement (docling/transformers le tirent transitif). Évite les wheels
+# CUDA nvidia-* + triton (~1.5 Go, wheel triton cassé au build) — embeddings/rerank
+# sont self-host via Infinity, aucun GPU requis côté app. Souveraineté + image légère.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
