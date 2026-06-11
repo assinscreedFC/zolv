@@ -54,6 +54,7 @@ async def test_pipeline_returns_ranked_passages(
 
     import src.rag.pipeline as pipeline_module
     monkeypatch.setattr(pipeline_module, "embed_query", _fake_embed_query)
+    monkeypatch.setattr(pipeline_module.settings, "RERANK_ENABLED", True)
 
     _stub_rerank_response(httpx_mock, n=5)
 
@@ -95,6 +96,7 @@ async def test_passages_have_source_fields(
 
     import src.rag.pipeline as pipeline_module
     monkeypatch.setattr(pipeline_module, "embed_query", _fake_embed_query)
+    monkeypatch.setattr(pipeline_module.settings, "RERANK_ENABLED", True)
 
     _stub_rerank_response(httpx_mock, n=3)
 
