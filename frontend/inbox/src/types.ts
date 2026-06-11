@@ -7,6 +7,33 @@ export interface ConversationSummary {
   created_at: string;
 }
 
+// === Types Dashboard (Phase 6 Plan 03) ===
+
+export interface StatsData {
+  total: number;
+  resolution_rate: number;
+  escalated_count: number;
+  period: string;
+}
+
+export interface ConversationRow {
+  id: string;
+  status: "open" | "auto_sent" | "escalated" | "resolved";
+  created_at: string;
+  preview: string | null;
+}
+
+export interface ConvsData {
+  items: ConversationRow[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+}
+
+export type Period = "7d" | "30d" | "all";
+export type StatusFilter = "all" | "open" | "auto_sent" | "escalated" | "resolved";
+
 export interface Citation {
   title: string;
   url?: string;

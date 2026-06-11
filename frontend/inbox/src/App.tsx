@@ -1,5 +1,5 @@
 // App — root composant inbox
-// Gere l'etat auth + selection de conversation
+// Gere l'etat auth + selection de conversation + navigation dashboard
 import React, { useState } from "react";
 import { useInbox } from "./hooks/useInbox";
 import { useConversation } from "./hooks/useConversation";
@@ -7,6 +7,8 @@ import { InboxLayout } from "./components/InboxLayout";
 import { ConversationList } from "./components/ConversationList";
 import { ConversationDetail } from "./components/ConversationDetail";
 import { EmptySelection } from "./components/EmptySelection";
+import { DashboardLayout } from "./components/DashboardLayout";
+import { DashboardView } from "./components/DashboardView";
 
 function AuthPrompt({
   onConfirm,
@@ -43,6 +45,7 @@ function AuthPrompt({
 export function App(): React.ReactElement {
   const { state: inboxState, setAdminKey } = useInbox();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [view, setView] = useState<"inbox" | "dashboard">("inbox");
 
   const adminKey =
     inboxState.phase !== "auth" ? inboxState.adminKey : "";
@@ -84,29 +87,39 @@ export function App(): React.ReactElement {
     convState.phase === "loaded" ? convState.detail : null;
   const detailLoading = convState.phase === "loading";
 
+  if (view === "dashboard") {
+    return (
+      <DashboardLayout view={view} onView={setView}>
+        <DashboardView adminKey={adminKey} />
+      </DashboardLayout>
+    );
+  }
+
   return (
-    <InboxLayout
-      listPanel={
-        <ConversationList
-          conversations={conversations}
-          loading={isLoading}
-          selectedId={selectedId}
-          onSelect={handleSelect}
-        />
-      }
-      detailPanel={
-        selectedId ? (
-          <ConversationDetail
-            detail={detail}
-            loading={detailLoading}
-            replyState={replyState}
-            onSubmitReply={handleSubmitReply}
-            onReplySent={handleReplySent}
+    <DashboardLayout view={view} onView={setView}>
+      <InboxLayout
+        listPanel={
+          <ConversationList
+            conversations={conversations}
+            loading={isLoading}
+            selectedId={selectedId}
+            onSelect={handleSelect}
           />
-        ) : (
-          <EmptySelection />
-        )
-      }
-    />
+        }
+        detailPanel={
+          selectedId ? (
+            <ConversationDetail
+              detail={detail}
+              loading={detailLoading}
+              replyState={replyState}
+              onSubmitReply={handleSubmitReply}
+              onReplySent={handleReplySent}
+            />
+          ) : (
+            <EmptySelection />
+          )
+        }
+      />
+    </DashboardLayout>
   );
 }
