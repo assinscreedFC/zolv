@@ -1,7 +1,9 @@
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
@@ -51,6 +53,23 @@ def create_app() -> FastAPI:
 
     # Router inbox humaine Phase 5 — HAND-01, HAND-02
     app.include_router(admin_inbox.router)
+
+    # StaticFiles — widget IIFE + inbox SPA (T-05-24 : zero CDN tiers, self-hosted)
+    # Mounts conditionnels : si dist absent en dev (frontend non buildé), ne pas casser
+    # le démarrage local — les tests n'ont pas de dist
+    if os.path.isdir(settings.WIDGET_STATIC_DIR):
+        app.mount(
+            "/widget",
+            StaticFiles(directory=settings.WIDGET_STATIC_DIR),
+            name="widget",
+        )
+
+    if os.path.isdir(settings.INBOX_STATIC_DIR):
+        app.mount(
+            "/admin-inbox",
+            StaticFiles(directory=settings.INBOX_STATIC_DIR, html=True),
+            name="inbox",
+        )
 
     return app
 

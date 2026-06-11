@@ -1,6 +1,30 @@
 # Image partagée multi-stage uv — api / worker / migrate
 # Source: https://docs.astral.sh/uv/guides/integration/docker/
 
+# --- Stage frontend-builder ---
+# Construit le widget IIFE et la SPA inbox, copie les dist dans l'image finale
+# Souveraineté : assets self-hosted, zero CDN tiers (T-05-24)
+FROM node:22-alpine AS frontend-builder
+
+WORKDIR /app
+
+# Widget : copier package*.json en premier pour exploiter le cache layer
+# npm install (pas npm ci) si package-lock.json absent — on le génère à la volée
+COPY frontend/widget/package*.json ./frontend/widget/
+RUN cd frontend/widget && \
+    if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+COPY frontend/widget/ ./frontend/widget/
+RUN cd frontend/widget && npm run build
+
+# Inbox SPA
+COPY frontend/inbox/package*.json ./frontend/inbox/
+RUN cd frontend/inbox && \
+    if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+COPY frontend/inbox/ ./frontend/inbox/
+RUN cd frontend/inbox && npm run build
+
 # --- Stage builder ---
 FROM python:3.12-slim AS builder
 
@@ -34,6 +58,10 @@ RUN groupadd -r appuser && useradd -r -g appuser appuser
 
 WORKDIR /app
 COPY --from=builder --chown=appuser:appuser /app /app
+
+# Copier les dist frontend depuis le stage frontend-builder
+COPY --from=frontend-builder --chown=appuser:appuser /app/frontend/widget/dist ./frontend/widget/dist
+COPY --from=frontend-builder --chown=appuser:appuser /app/frontend/inbox/dist ./frontend/inbox/dist
 
 USER appuser
 ENV PATH="/app/.venv/bin:$PATH"
