@@ -10,7 +10,7 @@ from slowapi.errors import RateLimitExceeded
 from src.agent.checkpointer import close_checkpointer, init_checkpointer
 from src.config import settings
 from src.rate_limit import limiter
-from src.routers import admin_agent, admin_inbox, admin_ingest, chat, health
+from src.routers import admin_agent, admin_dashboard, admin_inbox, admin_ingest, chat, health
 from src.routers import search as admin_search
 
 
@@ -53,6 +53,9 @@ def create_app() -> FastAPI:
 
     # Router inbox humaine Phase 5 — HAND-01, HAND-02
     app.include_router(admin_inbox.router)
+
+    # Router dashboard Phase 6 — DASH-01, DASH-02
+    app.include_router(admin_dashboard.router)
 
     # StaticFiles — widget IIFE + inbox SPA (T-05-24 : zero CDN tiers, self-hosted)
     # Mounts conditionnels : si dist absent en dev (frontend non buildé), ne pas casser
