@@ -26,6 +26,7 @@ dependencies = [
     "psycopg[binary]==3.3.4",
     "psycopg-pool==3.3.1",
     "litellm==1.88.1",
+    "slowapi==0.1.9",
 ]
 
 [dependency-groups]

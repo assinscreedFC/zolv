@@ -50,6 +50,13 @@ class Settings(BaseSettings):
     CLASSIFY_MODEL: str = "gpt-4o-mini"         # GA2 — alias LiteLLM cheap classification
     DRAFT_MODEL: str = "gpt-4o-mini"            # GA4 — alias LiteLLM rédaction
 
+    # Canal widget + handoff (Phase 5 — CHAN/HAND)
+    CHAT_CORS_ORIGINS: list[str] = ["*"]        # override en prod : liste d'origines explicites (T-05-09)
+    CHAT_RATE_LIMIT: str = "20/minute"          # slowapi format — par IP (T-05-01)
+    CHAT_RATE_LIMIT_CONV: str = "10/minute"     # par conversation_id (T-05-08)
+    WIDGET_STATIC_DIR: str = "frontend/widget/dist"
+    INBOX_STATIC_DIR: str = "frontend/inbox/dist"
+
 
 # Singleton — échoue à l'import si une variable requise manque (fail-fast)
 settings = Settings()
