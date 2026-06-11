@@ -55,7 +55,7 @@
 
 ### Éval
 
-- [ ] **EVAL-01**: Une éval offline RAGAS tourne contre un golden dataset
+- [x] **EVAL-01**: Une éval offline RAGAS tourne contre un golden dataset
 
 ## v2 Requirements
 
@@ -124,7 +124,7 @@ Explicitement exclu de **ce milestone v0**.
 | HAND-02 | Phase 5 — Canal widget + handoff | Complete |
 | DASH-01 | Phase 6 — Dashboard + éval | Complete |
 | DASH-02 | Phase 6 — Dashboard + éval | Complete |
-| EVAL-01 | Phase 6 — Dashboard + éval | Pending |
+| EVAL-01 | Phase 6 — Dashboard + éval | Complete |
 
 **Coverage:**
 - v0 requirements: 22 total
