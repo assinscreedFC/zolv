@@ -45,7 +45,7 @@ docker compose up --build
 Au démarrage : Postgres + Redis + Infinity (charge bge-m3 + reranker, ~2-3 min la 1ʳᵉ fois) + LiteLLM + migrations Alembic + API + worker.
 
 Services exposés :
-- **API** : http://localhost:8000 (`/health`, `/chat`, `/admin/*`)
+- **API** : http://localhost:8000 (`/healthz`, `/readyz`, `/chat`, `/admin/*`)
 - **Widget** : `http://localhost:8000/widget/widget.iife.js` (à injecter via `<script>`)
 - **Inbox + Dashboard admin** : http://localhost:8000/admin-inbox/ (clé `ADMIN_API_KEY`)
 - **LiteLLM** : http://localhost:4000
@@ -105,7 +105,7 @@ eval/        golden.jsonl (dataset d'éval FR)
 | `POST /admin/ingest/*` | `X-Admin-Key` | crawl / upload / liste / delete de la KB |
 | `GET /admin/inbox` · `/{id}` · `POST /{id}/reply` | `X-Admin-Key` | inbox handoff humain |
 | `GET /admin/conversations` · `/admin/stats` | `X-Admin-Key` | dashboard (liste, taux de résolution, escalades) |
-| `GET /health` | public | liveness |
+| `GET /healthz` · `/readyz` | public | liveness / readiness (postgres+redis) |
 
 ---
 
