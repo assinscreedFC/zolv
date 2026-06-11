@@ -85,22 +85,39 @@ def mock_passages() -> list[dict]:
 
 
 @pytest.fixture
-async def seeded_conversation(db_session) -> AsyncGenerator[uuid.UUID, None]:
+def seeded_conversation() -> uuid.UUID:
     """Insère une Conversation en DB et retourne son id.
 
     Utile pour tester test_escalade (AGENT-03) et test_checkpoint (AGENT-04).
+
+    [Rule 1 - Bug] Fixture synchrone qui gère sa propre boucle asyncio.
+    Évite les problèmes de cross-loop asyncpg quand un test async utilise db_session
+    après que seeded_conversation a fait du travail async sur la boucle session.
+    db_session du test reste vierge (sans connexion asyncpg préouverte).
     """
-    conv = Conversation(status="open", channel="admin")
-    db_session.add(conv)
-    await db_session.commit()
-    await db_session.refresh(conv)
-    yield conv.id
-    # Nettoyage best-effort (NullPool — pas de transaction partagée)
+    import asyncio as _asyncio
+    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+    from sqlalchemy.pool import NullPool
+
+    engine = create_async_engine(str(settings.DATABASE_URL), poolclass=NullPool)
+    session_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+
+    async def _seed() -> uuid.UUID:
+        async with session_factory() as session:
+            conv = Conversation(status="open", channel="admin")
+            session.add(conv)
+            await session.commit()
+            await session.refresh(conv)
+            return conv.id
+
+    loop = _asyncio.new_event_loop()
     try:
-        await db_session.delete(conv)
-        await db_session.commit()
-    except Exception:
-        pass
+        conv_id = loop.run_until_complete(_seed())
+    finally:
+        loop.run_until_complete(engine.dispose())
+        loop.close()
+
+    return conv_id
 
 
 @pytest.fixture
