@@ -26,6 +26,66 @@ def pytest_configure(config):
     os.environ.setdefault("ADMIN_API_KEY", "test-admin-key-0123456789")
 
 
+@pytest.fixture(autouse=True)
+def override_limiter_memory():
+    """Remplace le limiter slowapi Redis par un limiter in-memory pour les tests.
+
+    Redis n'est pas disponible en dehors de Docker Compose — le limiter Redis
+    ferait échouer tous les tests de /chat avec ConnectionRefusedError.
+    On substitue un limiter memory:// uniquement pour la durée du test.
+
+    Patche également async_session_factory dans chat.py avec un factory NullPool
+    pour éviter le bug Windows pytest-asyncio 0.24 (cross-loop pool cleanup).
+    """
+    from slowapi import Limiter
+    from slowapi.util import get_remote_address
+    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+    from sqlalchemy.pool import NullPool
+    import src.rate_limit as rate_limit_mod
+
+    original_limiter = rate_limit_mod.limiter
+    memory_limiter = Limiter(key_func=get_remote_address, storage_uri="memory://")
+    rate_limit_mod.limiter = memory_limiter
+
+    # Patch aussi le module chat si déjà importé
+    try:
+        import src.routers.chat as chat_mod
+        chat_mod.limiter = memory_limiter
+    except ImportError:
+        pass
+
+    # Patch app.state si l'app est déjà construite
+    try:
+        from src.main import app
+        app.state.limiter = memory_limiter
+    except Exception:
+        pass
+
+    # Patch async_session_factory dans chat.py avec NullPool pour éviter
+    # le bug Windows pytest-asyncio (event loop fermée avant cleanup du pool)
+    try:
+        from src.config import settings
+        import src.routers.chat as chat_mod
+
+        _null_engine = create_async_engine(str(settings.DATABASE_URL), poolclass=NullPool)
+        _null_factory = async_sessionmaker(
+            _null_engine, class_=AsyncSession, expire_on_commit=False
+        )
+        original_factory = chat_mod.async_session_factory
+        chat_mod.async_session_factory = _null_factory
+    except Exception:
+        original_factory = None
+
+    yield
+
+    rate_limit_mod.limiter = original_limiter
+    if original_factory is not None:
+        try:
+            chat_mod.async_session_factory = original_factory
+        except Exception:
+            pass
+
+
 @pytest.fixture
 async def async_client() -> AsyncGenerator[AsyncClient, None]:
     from src.main import app

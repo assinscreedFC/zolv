@@ -1,9 +1,14 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 
 from src.agent.checkpointer import close_checkpointer, init_checkpointer
-from src.routers import admin_agent, admin_ingest, health
+from src.config import settings
+from src.rate_limit import limiter
+from src.routers import admin_agent, admin_ingest, chat, health
 from src.routers import search as admin_search
 
 
@@ -17,10 +22,33 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Zolv", version="0.1.0", lifespan=lifespan)
+
+    # Rate-limit slowapi — state + handler 429 (T-05-01)
+    # Doit être configuré avant include_router pour que le décorateur @limiter.limit
+    # trouve app.state.limiter au moment des requêtes
+    app.state.limiter = limiter
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+    # CORS allowlist — Pitfall 7 : add_middleware AVANT include_router
+    # Ordre LIFO FastAPI : dernier middleware ajouté = premier traité → CORS en premier
+    # allow_credentials=False : endpoint public, pas de cookie (T-05-09)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.CHAT_CORS_ORIGINS,
+        allow_credentials=False,
+        allow_methods=["POST", "OPTIONS"],
+        allow_headers=["Content-Type"],
+    )
+
+    # Routers existants (Phase 1-4)
     app.include_router(health.router)
     app.include_router(admin_ingest.router)
     app.include_router(admin_search.router)
     app.include_router(admin_agent.router)
+
+    # Router public Phase 5 — CHAN-03
+    app.include_router(chat.router)
+
     return app
 
 
