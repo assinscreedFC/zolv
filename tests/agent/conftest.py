@@ -6,18 +6,31 @@ Mirrors style de tests/conftest.py et tests/rag/conftest.py.
   (format exact produit par retrieve_node en 04-02) — champ `score` (logit brut).
 - seeded_conversation : insère une Conversation en DB et yield son id.
 - agent_checkpointer : fixture async qui initialise un AsyncPostgresSaver sur pool psycopg.
+- litellm_use_httpx : autouse fixture forçant LiteLLM à utiliser httpx (pytest-httpx compat).
 """
 from __future__ import annotations
 
 import uuid
 from collections.abc import AsyncGenerator
 
+import litellm
 import pytest
 from psycopg_pool import AsyncConnectionPool
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 from src.config import settings
 from src.models.conversation import Conversation
+
+
+@pytest.fixture(autouse=True, scope="session")
+def litellm_use_httpx() -> None:
+    """Force LiteLLM à utiliser httpx pour les appels async.
+
+    [Rule 1 - Bug] LiteLLM 1.88.1 utilise aiohttp par défaut pour les requêtes async,
+    ce qui contourne pytest-httpx (qui ne patche que httpx.AsyncHTTPTransport).
+    Ce flag force le client httpx, permettant l'interception par HTTPXMock.
+    """
+    litellm.disable_aiohttp_transport = True
 
 
 @pytest.fixture
