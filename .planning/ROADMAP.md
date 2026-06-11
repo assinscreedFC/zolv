@@ -90,7 +90,7 @@ De zéro à un agent de support autonome, fiable et auditable. La séquence suit
 **Plans**: 5 plans (4 waves)
   - [x] 05-01-PLAN.md — Wave 1 (RED-first foundation): slowapi + Settings CORS/rate-limit + migration 0005 messages + modèle Message + suite tests RED (14)
   - [x] 05-02-PLAN.md — Wave 2: run_agent_stream (LangGraph astream + get_stream_writer) + draft token streaming + POST /chat public SSE + CORS/rate-limit (CHAN-02/03)
-  - [ ] 05-03-PLAN.md — Wave 3: router /admin/inbox (liste + détail + reply→resolved) X-Admin-Key (HAND-01/02)
+  - [x] 05-03-PLAN.md — Wave 3: router /admin/inbox (liste + détail + reply→resolved) X-Admin-Key (HAND-01/02)
   - [ ] 05-04-PLAN.md — Wave 3: widget React/Vite IIFE Shadow DOM + useChat SSE + 12 composants (CHAN-01/02)
   - [ ] 05-05-PLAN.md — Wave 4: inbox SPA React + Dockerfile frontend-builder + StaticFiles + checkpoint e2e (HAND-01/02)
 **UI hint**: yes
@@ -114,5 +114,5 @@ De zéro à un agent de support autonome, fiable et auditable. La séquence suit
 | 2. Ingestion connaissance | 0/6 | Planned | - |
 | 3. Pipeline RAG | 3/3 | Complete   | 2026-06-10 |
 | 4. Boucle agent + garde-fous | 3/3 | Complete   | 2026-06-11 |
-| 5. Canal widget + handoff | 2/5 | In Progress|  |
+| 5. Canal widget + handoff | 3/5 | In Progress|  |
 | 6. Dashboard + éval | 0/TBD | Not started | - |
