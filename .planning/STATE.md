@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 04-01-PLAN.md
-last_updated: "2026-06-11T01:28:24.224Z"
+stopped_at: Completed 04-02-PLAN.md
+last_updated: "2026-06-11T02:07:41.158Z"
 last_activity: 2026-06-11
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 15
-  completed_plans: 11
-  percent: 73
+  completed_plans: 12
+  percent: 80
 ---
 
 # Project State
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-06-09)
 ## Current Position
 
 Phase: 04 (boucle-agent-garde-fous) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 Status: Ready to execute
 Last activity: 2026-06-11
 
@@ -58,6 +58,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 03 P02 | 12 | 2 tasks | 7 files |
 | Phase 03 P03 | 8 | 2 tasks | 4 files |
 | Phase 04 P01 | 176m | 3 tasks | 15 files |
+| Phase 04 P02 | 120 | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -79,6 +80,9 @@ Recent decisions affecting current work:
 - [Phase 04]: psycopg[binary] requis sur Windows — binary wheel inclut psycopg_binary sans libpq système
 - [Phase 04]: URL LiteLLM proxy : http://litellm:4000/chat/completions (A3 RESEARCH confirmé)
 - [Phase 04]: id composé {document_id}:{chunk_index} dans mock_passages — aligne avec retrieve_node 04-02
+- [Phase 04]: litellm.disable_aiohttp_transport=True requis pour httpx_mock compat en tests agent
+- [Phase 04]: decide_node: sqlalchemy.update() Core SQL évite greenlet cross-loop asyncpg NullPool
+- [Phase 04]: seeded_conversation: fixture sync + new_event_loop() évite asyncpg cross-loop session/function
 
 ### Pending Todos
 
@@ -90,6 +94,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-06-11T01:28:24.211Z
-Stopped at: Completed 04-01-PLAN.md
+Last session: 2026-06-11T02:07:41.147Z
+Stopped at: Completed 04-02-PLAN.md
 Resume file: None

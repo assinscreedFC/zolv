@@ -73,7 +73,7 @@ De zéro à un agent de support autonome, fiable et auditable. La séquence suit
   5. L'état du graphe LangGraph persiste en Postgres : une conversation escaladée survit à un redémarrage de l'API
 **Plans**: 3 plans (3 waves)
   - [x] 04-01-PLAN.md — Wave 1 (RED-first foundation): deps pinnées + settings agent + modèle/migration 0004 conversations + checkpointer psycopg + suite tests RED
-  - [ ] 04-02-PLAN.md — Wave 2: composants src/agent/ (AgentState, guardrails GUARD-01/02/03, nœuds classify/retrieve/draft/guardrail/decide)
+  - [x] 04-02-PLAN.md — Wave 2: composants src/agent/ (AgentState, guardrails GUARD-01/02/03, nœuds classify/retrieve/draft/guardrail/decide)
   - [ ] 04-03-PLAN.md — Wave 3: graphe LangGraph + run_agent + POST /admin/agent + lifespan checkpointer (AGENT-02/03/04)
 **UI hint**: yes
 
@@ -107,6 +107,6 @@ De zéro à un agent de support autonome, fiable et auditable. La séquence suit
 | 1. Fondation infra | 0/3 | Planned | - |
 | 2. Ingestion connaissance | 0/6 | Planned | - |
 | 3. Pipeline RAG | 3/3 | Complete   | 2026-06-10 |
-| 4. Boucle agent + garde-fous | 1/3 | In Progress|  |
+| 4. Boucle agent + garde-fous | 2/3 | In Progress|  |
 | 5. Canal widget + handoff | 0/TBD | Not started | - |
 | 6. Dashboard + éval | 0/TBD | Not started | - |
