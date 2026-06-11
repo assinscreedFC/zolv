@@ -14,8 +14,12 @@ dependencies = [
     "redis>=5,<6",
     # Ingestion pipeline (Phase 2)
     # torch direct (CPU) — docling/transformers le tirent ; déclaré ici pour que
-    # [tool.uv.sources] force l'index CPU (sinon transitif = pypi CUDA + nvidia/triton)
-    "torch",
+    # [tool.uv.sources] force l'index CPU (sinon transitif = pypi CUDA + nvidia/triton).
+    # torch==2.6.0 + torchvision==0.21.0 : dernière paire disponible sur l'index pytorch-cpu
+    # pour linux_x86_64/cp312. torch>=2.7 n'a pas encore de wheel torchvision CPU → crash
+    # RuntimeError: operator torchvision::nms does not exist (torchvision de PyPI incompatible).
+    "torch==2.6.0",
+    "torchvision==0.21.0",
     "docling>=2.101.0",
     "transformers>=4.40.0",
     "selectolax>=0.4.6",
@@ -46,9 +50,11 @@ eval = [
     "datasets>=4.0.0",
 ]
 
-# torch CPU uniquement (docling/transformers le tirent transitif). Évite les wheels
-# CUDA nvidia-* + triton (~1.5 Go, wheel triton cassé au build) — embeddings/rerank
-# sont self-host via Infinity, aucun GPU requis côté app. Souveraineté + image légère.
+# torch + torchvision CPU uniquement (docling/transformers le tirent transitif).
+# Évite les wheels CUDA nvidia-* + triton (~1.5 Go, wheel triton cassé au build).
+# torchvision forcé ici aussi : sans cette entrée, uv résout la wheel PyPI (0.27+)
+# incompatible avec torch 2.6.0+cpu → RuntimeError: operator torchvision::nms does not exist.
+# Embeddings/rerank self-host via Infinity — aucun GPU requis côté app.
 [tool.uv.sources]
 torch = { index = "pytorch-cpu" }
 torchvision = { index = "pytorch-cpu" }
