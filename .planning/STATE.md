@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: executing
-stopped_at: Completed 05-canal-widget-handoff-05-03-PLAN.md
-last_updated: "2026-06-11T09:35:32.051Z"
+status: verifying
+stopped_at: "checkpoint:human-verify Task 4 — 05-05-PLAN.md (3/4 tasks complete)"
+last_updated: "2026-06-11T11:19:11.313Z"
 last_activity: 2026-06-11
 progress:
   total_phases: 6
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 20
-  completed_plans: 16
-  percent: 80
+  completed_plans: 18
+  percent: 90
 ---
 
 # Project State
@@ -26,8 +26,8 @@ See: .planning/PROJECT.md (updated 2026-06-09)
 ## Current Position
 
 Phase: 05 (canal-widget-handoff) — EXECUTING
-Plan: 4 of 5
-Status: Ready to execute
+Plan: 5 of 5
+Status: Phase complete — ready for verification
 Last activity: 2026-06-11
 
 Progress: [░░░░░░░░░░] 0%
@@ -64,6 +64,8 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 05-canal-widget-handoff P01 | 6m | 3 tasks | 9 files |
 | Phase 05-canal-widget-handoff P02 | 8 | 3 tasks | 9 files |
 | Phase 05-canal-widget-handoff P03 | 4m | 2 tasks | 3 files |
+| Phase 05 P04 | 8 | 3 tasks | 23 files |
+| Phase 05-canal-widget-handoff P05 | 20 | 3 tasks | 25 files |
 
 ## Accumulated Context
 
@@ -99,6 +101,9 @@ Recent decisions affecting current work:
 - [Phase 05]: limiter slowapi isolé dans src/rate_limit.py + autouse fixture memory:// en test (Redis absent hors Docker)
 - [Phase 05-canal-widget-handoff]: confidence non exposée en v0 — champ absent du détail inbox, l'inbox React tolère son absence (cohérent CONTEXT.md GA4)
 - [Phase 05-canal-widget-handoff]: NullPool patch étendu à admin_inbox dans conftest — même fix que chat.py wave 2, évite RuntimeError cross-loop Windows pytest-asyncio
+- [Phase 05]: React 18.3.1 + Vite 5.4.21 pinnes, CSS ?inline shadow root, fetch POST ReadableStream SSE, JSX text node only (T-05-06), safeUrl() http/https (T-05-18), React inline IIFE zero CDN (T-05-20)
+- [Phase 05-canal-widget-handoff]: StaticFiles mounts conditionnels (os.path.isdir) — dev sans build frontend ne casse pas API
+- [Phase 05-canal-widget-handoff]: Cle admin en state React uniquement (jamais localStorage) — T-05-21 conforme
 
 ### Pending Todos
 
@@ -110,6 +115,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-06-11T09:35:32.041Z
-Stopped at: Completed 05-canal-widget-handoff-05-03-PLAN.md
+Last session: 2026-06-11T11:19:11.301Z
+Stopped at: checkpoint:human-verify Task 4 — 05-05-PLAN.md (3/4 tasks complete)
 Resume file: None

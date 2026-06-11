@@ -34,7 +34,7 @@
 
 ### Canal Widget
 
-- [ ] **CHAN-01**: Le client final peut poser une question via un widget chat embeddable
+- [x] **CHAN-01**: Le client final peut poser une question via un widget chat embeddable
 - [x] **CHAN-02**: Le widget streame la réponse de l'agent (SSE/WebSocket)
 - [x] **CHAN-03**: Endpoint API public `/chat` accepte un message et renvoie une réponse
 
@@ -117,7 +117,7 @@ Explicitement exclu de **ce milestone v0**.
 | GUARD-01 | Phase 4 — Boucle agent + garde-fous | Complete |
 | GUARD-02 | Phase 4 — Boucle agent + garde-fous | Complete |
 | GUARD-03 | Phase 4 — Boucle agent + garde-fous | Complete |
-| CHAN-01 | Phase 5 — Canal widget + handoff | Pending |
+| CHAN-01 | Phase 5 — Canal widget + handoff | Complete |
 | CHAN-02 | Phase 5 — Canal widget + handoff | Complete |
 | CHAN-03 | Phase 5 — Canal widget + handoff | Complete |
 | HAND-01 | Phase 5 — Canal widget + handoff | Complete |
