@@ -193,3 +193,52 @@ def test_0003_tsvector_gin() -> None:
             assert (
                 "_CREATE_FN" in line or "FUNCTION" in line
             ), f"op.execute raw interdit hors CREATE/DROP FUNCTION : {stripped}"
+
+
+# ---------------------------------------------------------------------------
+# Tests migration 0005 — messages (plan 05-01)
+# ---------------------------------------------------------------------------
+
+def _load_migration_0005() -> object:
+    migration_path = (
+        pathlib.Path(__file__).parent.parent
+        / "alembic"
+        / "versions"
+        / "0005_messages.py"
+    )
+    spec = importlib.util.spec_from_file_location("migration_0005", migration_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)  # type: ignore[attr-defined]
+    return module
+
+
+def test_0005_revision_metadata() -> None:
+    """0005 enchaîne correctement sur 0004."""
+    module = _load_migration_0005()
+    assert module.revision == "0005", f"revision attendue '0005', obtenue '{module.revision}'"  # type: ignore[attr-defined]
+    assert module.down_revision == "0004", (  # type: ignore[attr-defined]
+        f"down_revision doit être '0004', obtenu '{module.down_revision}'"  # type: ignore[attr-defined]
+    )
+
+
+def test_0005_messages_cascade() -> None:
+    """La FK conversation_id a ondelete='CASCADE' (T-05-11)."""
+    source = (
+        pathlib.Path(__file__).parent.parent
+        / "alembic" / "versions" / "0005_messages.py"
+    ).read_text(encoding="utf-8")
+
+    assert 'ondelete="CASCADE"' in source, "ondelete=CASCADE manquant sur conversation_id"
+
+
+def test_0005_index() -> None:
+    """L'index ix_messages_conversation_created est défini (T-05-13)."""
+    source = (
+        pathlib.Path(__file__).parent.parent
+        / "alembic" / "versions" / "0005_messages.py"
+    ).read_text(encoding="utf-8")
+
+    assert "ix_messages_conversation_created" in source, (
+        "Index ix_messages_conversation_created manquant"
+    )
