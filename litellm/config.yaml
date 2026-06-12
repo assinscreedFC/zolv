@@ -22,6 +22,12 @@ model_list:
       api_base: "https://models.github.ai/inference"
       api_key: "os.environ/GITHUB_MODELS_KEY"
 
+  # Google AI Studio (gratuit) — fallback quand GitHub Models rate-limite (429)
+  - model_name: gemini-flash
+    litellm_params:
+      model: gemini/gemini-2.5-flash
+      api_key: "os.environ/GEMINI_API_KEY"
+
   - model_name: claude-3-5-sonnet
     litellm_params:
       model: anthropic/claude-3-5-sonnet-20241022
@@ -48,6 +54,13 @@ model_list:
       model: "infinity/BAAI/bge-reranker-v2-m3"
       api_base: "http://embeddings:7997"
       api_key: "none"
+
+router_settings:
+  # Bascule auto vers Gemini si GitHub Models échoue (429 quota/rate-limit)
+  num_retries: 1
+  fallbacks:
+    - gpt-4o-mini: ["gemini-flash"]
+    - gpt-4o: ["gemini-flash"]
 
 general_settings:
   master_key: "os.environ/LITELLM_MASTER_KEY"  # T-03-04 — proxy protégé, jamais ouvert
