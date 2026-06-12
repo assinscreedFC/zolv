@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-stopped_at: Completed 06-dashboard-eval-03-PLAN.md — checkpoint T5 human-verify
-last_updated: "2026-06-11T13:32:57.159Z"
-last_activity: 2026-06-11
+stopped_at: "UAT smoke complet phases 2/5/6 + 5 bugs fixés (widget JSON/bulle user/localStorage, éval checkpointer/ragas API) — 166 tests verts, audit milestone rev 2. Reste : décision produit auto-send, puis /gsd-complete-milestone v1.0"
+last_updated: "2026-06-12T22:30:22.878Z"
+last_activity: 2026-06-12
 progress:
   total_phases: 6
   completed_phases: 5
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-06-09)
 Phase: 06
 Plan: Not started
 Status: Phase complete — ready for verification
-Last activity: 2026-06-12 - Completed quick task 260612-08m: fix teardown errors test_pipeline (rerank stub)
+Last activity: 2026-06-12
 
 Progress: [░░░░░░░░░░] 0%
 
