@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-06-09)
 Phase: 06
 Plan: Not started
 Status: Phase complete — ready for verification
-Last activity: 2026-06-11
+Last activity: 2026-06-12 - Completed quick task 260612-08m: fix teardown errors test_pipeline (rerank stub)
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -125,8 +125,16 @@ None yet.
 
 None yet.
 
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 260612-08m | Fix teardown errors test_pipeline rerank stub independant de .env | 2026-06-12 | 41f5361 | [260612-08m-fix-teardown-errors-test-pipeline-rerank](./quick/260612-08m-fix-teardown-errors-test-pipeline-rerank/) |
+| fast | Documenter RERANK_ENABLED=false + GITHUB_MODELS_KEY dans .env.example | 2026-06-12 | ecbc216 | — |
+| 260612-rn2 | Robustesse citations multi-LLM (strip préfixe id: recopié par llama/mistral) | 2026-06-12 | 58b15c1 | [260612-rn2-robustesse-citations-multi-llm-strip-pre](./quick/260612-rn2-robustesse-citations-multi-llm-strip-pre/) |
+
 ## Session Continuity
 
-Last session: 2026-06-11T13:24:56.044Z
-Stopped at: Completed 06-dashboard-eval-03-PLAN.md — checkpoint T5 human-verify
+Last session: 2026-06-12
+Stopped at: UAT smoke complet phases 2/5/6 + 5 bugs fixés (widget JSON/bulle user/localStorage, éval checkpointer/ragas API) — 166 tests verts, audit milestone rev 2. Reste : décision produit auto-send, puis /gsd-complete-milestone v1.0
 Resume file: None

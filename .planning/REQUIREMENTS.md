@@ -102,11 +102,11 @@ Explicitement exclu de **ce milestone v0**.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DEPLOY-01 | Phase 1 — Fondation infra | Pending |
-| DEPLOY-02 | Phase 1 — Fondation infra | Pending |
-| INGEST-01 | Phase 2 — Ingestion connaissance | Pending |
-| INGEST-02 | Phase 2 — Ingestion connaissance | Pending |
-| INGEST-03 | Phase 2 — Ingestion connaissance | Pending |
+| DEPLOY-01 | Phase 1 — Fondation infra | Complete |
+| DEPLOY-02 | Phase 1 — Fondation infra | Complete |
+| INGEST-01 | Phase 2 — Ingestion connaissance | Complete |
+| INGEST-02 | Phase 2 — Ingestion connaissance | Complete |
+| INGEST-03 | Phase 2 — Ingestion connaissance | Complete |
 | RAG-01 | Phase 3 — Pipeline RAG | Complete |
 | RAG-02 | Phase 3 — Pipeline RAG | Complete |
 | RAG-03 | Phase 3 — Pipeline RAG | Complete |

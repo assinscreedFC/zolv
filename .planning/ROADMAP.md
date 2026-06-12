@@ -6,8 +6,10 @@ De zéro à un agent de support autonome, fiable et auditable. La séquence suit
 
 ## Phases
 
-- [ ] **Phase 1: Fondation infra** - Stack Docker Compose complète opérationnelle, LiteLLM BYO key configuré
-- [ ] **Phase 2: Ingestion connaissance** - Admin peut peupler la KB via crawl et upload de fichiers
+- [x] **Phase 1: Fondation infra** - Stack Docker Compose complète opérationnelle, LiteLLM BYO key configuré
+ (completed 2026-06-10)
+- [x] **Phase 2: Ingestion connaissance** - Admin peut peupler la KB via crawl et upload de fichiers
+ (completed 2026-06-10)
 - [x] **Phase 3: Pipeline RAG** - Retrieval hybride pgvector+BM25, rerank cross-encoder, passages sourcés
  (completed 2026-06-10)
 - [x] **Phase 4: Boucle agent + garde-fous** - Agent LangGraph complet avec décision auto-send/escalade et garde-fous anti-hallucination
@@ -114,8 +116,8 @@ De zéro à un agent de support autonome, fiable et auditable. La séquence suit
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Fondation infra | 0/3 | Planned | - |
-| 2. Ingestion connaissance | 0/6 | Planned | - |
+| 1. Fondation infra | 3/3 | Complete   | 2026-06-10 |
+| 2. Ingestion connaissance | 6/6 | Complete   | 2026-06-10 |
 | 3. Pipeline RAG | 3/3 | Complete   | 2026-06-10 |
 | 4. Boucle agent + garde-fous | 3/3 | Complete   | 2026-06-11 |
 | 5. Canal widget + handoff | 5/5 | Complete   | 2026-06-11 |
