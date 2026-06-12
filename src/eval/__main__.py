@@ -31,6 +31,7 @@ _EvaluationDataset_cls: Any = None
 _Faithfulness_cls: Any = None
 _AnswerRelevancy_cls: Any = None
 _ContextPrecision_cls: Any = None
+_RunConfig_cls: Any = None
 
 
 def _get_ragas_evaluate():
@@ -52,7 +53,10 @@ def _get_evaluation_dataset():
 def _get_faithfulness():
     global _Faithfulness_cls
     if _Faithfulness_cls is None:
-        from ragas.metrics.collections import Faithfulness
+        # Utiliser la classe legacy (ragas.metrics.base.Metric) — ragas 0.4.3
+        # ragas.evaluate() vérifie isinstance(m, Metric) de l'ancienne API.
+        # ragas.metrics.collections hérite de BaseMetric (nouvelle API), incompatible.
+        from ragas.metrics._faithfulness import Faithfulness
         _Faithfulness_cls = Faithfulness
     return _Faithfulness_cls
 
@@ -60,7 +64,7 @@ def _get_faithfulness():
 def _get_answer_relevancy():
     global _AnswerRelevancy_cls
     if _AnswerRelevancy_cls is None:
-        from ragas.metrics.collections import AnswerRelevancy
+        from ragas.metrics._answer_relevance import AnswerRelevancy
         _AnswerRelevancy_cls = AnswerRelevancy
     return _AnswerRelevancy_cls
 
@@ -68,9 +72,17 @@ def _get_answer_relevancy():
 def _get_context_precision():
     global _ContextPrecision_cls
     if _ContextPrecision_cls is None:
-        from ragas.metrics.collections import ContextPrecision
+        from ragas.metrics._context_precision import ContextPrecision
         _ContextPrecision_cls = ContextPrecision
     return _ContextPrecision_cls
+
+
+def _get_run_config():
+    global _RunConfig_cls
+    if _RunConfig_cls is None:
+        from ragas.run_config import RunConfig
+        _RunConfig_cls = RunConfig
+    return _RunConfig_cls
 
 
 # ---------------------------------------------------------------------------
@@ -114,25 +126,32 @@ def main() -> None:
         AnswerRelevancy = _get_answer_relevancy()
         ContextPrecision = _get_context_precision()
 
+        RunConfig = _get_run_config()
+
         dataset = EvaluationDataset(samples=samples)
+        # Instancier sans args — aevaluate() assigne llm/emb depuis les params top-level
+        # (reset automatique après scoring → thread-safe entre runs).
+        # RunConfig : timeout 120 s + 3 retries pour absorber les rate-limits GitHub Models.
         result = evaluate(
             dataset=dataset,
-            metrics=[
-                Faithfulness(llm=llm),
-                AnswerRelevancy(llm=llm, embeddings=emb),
-                ContextPrecision(llm=llm),
-            ],
+            metrics=[Faithfulness(), AnswerRelevancy(), ContextPrecision()],
+            llm=llm,
+            embeddings=emb,
+            run_config=RunConfig(timeout=120, max_retries=3, max_wait=60),
         )
 
         write_report(result, REPORT_PATH)
         print_table(result)
         print(f"[eval] Rapport écrit : {REPORT_PATH}")
 
-    except (ConnectionRefusedError, ConnectionError, OSError) as exc:
+    except (ConnectionRefusedError, ConnectionError) as exc:
         print(
             f"[eval] ERREUR : LiteLLM injoignable ({exc}).\n"
             "Vérifiez que le stack Docker est lancé : docker compose up"
         )
+        sys.exit(1)
+    except PermissionError as exc:
+        print(f"[eval] ERREUR : impossible d'écrire le rapport ({exc}).")
         sys.exit(1)
 
 

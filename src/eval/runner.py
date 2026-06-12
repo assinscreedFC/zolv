@@ -52,15 +52,20 @@ def _get_async_openai():
 def _get_llm_factory():
     global _llm_factory
     if _llm_factory is None:
-        from ragas.llms import llm_factory
-        _llm_factory = llm_factory
+        # ChatOpenAI (langchain_openai) — compatible avec ragas legacy via LangchainLLM
+        # ragas.evaluate() accepte LangchainLLM et le wrap avec LangchainLLMWrapper (BaseRagasLLM).
+        # llm_factory(adapter="litellm") retourne InstructorBaseRagasLLM qui passe response_model
+        # à AsyncCompletions.create() — non supporté par le proxy LiteLLM.
+        from langchain_openai import ChatOpenAI
+        _llm_factory = ChatOpenAI
     return _llm_factory
 
 
 def _get_openai_embeddings():
     global _OpenAIEmbeddings_cls
     if _OpenAIEmbeddings_cls is None:
-        from ragas.embeddings import OpenAIEmbeddings
+        # langchain_openai.OpenAIEmbeddings — compatible via LangchainEmbeddingsWrapper
+        from langchain_openai import OpenAIEmbeddings
         _OpenAIEmbeddings_cls = OpenAIEmbeddings
     return _OpenAIEmbeddings_cls
 
@@ -97,29 +102,34 @@ def _get_run_agent():
 def build_judge_llm() -> Any:
     """Construit le juge LLM RAGAS pointant sur LiteLLM proxy (souverain, zéro egress).
 
+    Retourne un ChatOpenAI (LangchainLLM) — ragas.evaluate() le wrap avec
+    LangchainLLMWrapper (BaseRagasLLM) et l'assigne aux métriques legacy.
     base_url = settings.LITELLM_BASE_URL + "/v1" (Pitfall 3 RESEARCH).
-    adapter = "litellm" explicite (Pitfall 2 RESEARCH).
     """
-    AsyncOpenAI = _get_async_openai()
-    llm_factory = _get_llm_factory()
-
-    client = AsyncOpenAI(
+    ChatOpenAI = _get_llm_factory()
+    return ChatOpenAI(
+        model=settings.DRAFT_MODEL,
         api_key=settings.LITELLM_MASTER_KEY,
         base_url=f"{settings.LITELLM_BASE_URL}/v1",
     )
-    return llm_factory(settings.DRAFT_MODEL, client=client, adapter="litellm")
 
 
 def build_judge_embeddings() -> Any:
-    """Construit les embeddings RAGAS pointant sur LiteLLM/Infinity (souverain, zéro egress)."""
-    AsyncOpenAI = _get_async_openai()
-    OpenAIEmbeddings = _get_openai_embeddings()
+    """Construit les embeddings RAGAS pointant sur LiteLLM/Infinity (souverain, zéro egress).
 
-    client = AsyncOpenAI(
+    Retourne un OpenAIEmbeddings (LangchainEmbeddings) — ragas.evaluate() le wrap avec
+    LangchainEmbeddingsWrapper.
+    tiktoken_enabled=False : envoie le texte brut — Infinity/bge-m3 ne supporte pas les
+    listes de token IDs que langchain produit par défaut via tiktoken.
+    """
+    OpenAIEmbeddings = _get_openai_embeddings()
+    return OpenAIEmbeddings(
+        model=settings.EMBED_MODEL,
         api_key=settings.LITELLM_MASTER_KEY,
-        base_url=f"{settings.LITELLM_BASE_URL}/v1",
+        openai_api_base=f"{settings.LITELLM_BASE_URL}/v1",
+        tiktoken_enabled=False,
+        check_embedding_ctx_length=False,
     )
-    return OpenAIEmbeddings(client=client, model=settings.EMBED_MODEL)
 
 
 async def collect_samples(golden_path: Path) -> list:
@@ -187,7 +197,12 @@ def run_eval(samples: list) -> Any:
         EvaluationResult RAGAS exposant .to_pandas() et .items().
     """
     from ragas import evaluate, EvaluationDataset
-    from ragas.metrics.collections import Faithfulness, AnswerRelevancy, ContextPrecision
+    # Utiliser les classes legacy (ragas.metrics.base.Metric) — ragas 0.4.3
+    # ragas.evaluate() vérifie isinstance(m, Metric) de l'ancienne API ;
+    # ragas.metrics.collections hérite de BaseMetric (nouvelle API), incompatible.
+    from ragas.metrics._faithfulness import Faithfulness
+    from ragas.metrics._answer_relevance import AnswerRelevancy
+    from ragas.metrics._context_precision import ContextPrecision
 
     judge_llm = build_judge_llm()
     judge_embeddings = build_judge_embeddings()
@@ -195,9 +210,7 @@ def run_eval(samples: list) -> Any:
     dataset = EvaluationDataset(samples=samples)
     return evaluate(
         dataset=dataset,
-        metrics=[
-            Faithfulness(llm=judge_llm),
-            AnswerRelevancy(llm=judge_llm, embeddings=judge_embeddings),
-            ContextPrecision(llm=judge_llm),
-        ],
+        metrics=[Faithfulness(), AnswerRelevancy(), ContextPrecision()],
+        llm=judge_llm,
+        embeddings=judge_embeddings,
     )

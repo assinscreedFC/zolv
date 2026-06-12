@@ -105,46 +105,41 @@ class TestPrintTable:
 
 class TestBuildJudgeLlm:
     def test_build_judge_llm_uses_litellm_base_url(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """build_judge_llm() construit un client avec base_url se terminant par '/v1'."""
-        captured_urls: list[str] = []
+        """build_judge_llm() construit un ChatOpenAI avec base_url se terminant par '/v1'."""
+        captured_kwargs: list[dict] = []
 
-        class _MockAsyncOpenAI:
-            def __init__(self, api_key: str, base_url: str):
-                captured_urls.append(base_url)
+        class _MockChatOpenAI:
+            def __init__(self, **kwargs: Any):
+                captured_kwargs.append(kwargs)
 
-        mock_llm_factory = MagicMock(return_value=MagicMock())
-
-        monkeypatch.setattr("src.eval.runner._AsyncOpenAI_cls", _MockAsyncOpenAI)
-        # Mock llm_factory au niveau module
-        with patch("src.eval.runner._llm_factory", mock_llm_factory):
+        with patch("src.eval.runner._llm_factory", _MockChatOpenAI):
             from src.eval.runner import build_judge_llm
             build_judge_llm()
 
-        assert len(captured_urls) >= 1
-        assert captured_urls[0].endswith("/v1"), (
-            f"base_url doit se terminer par '/v1', got: {captured_urls[0]!r}"
+        assert len(captured_kwargs) >= 1
+        base_url = captured_kwargs[0].get("base_url", "")
+        assert base_url.endswith("/v1"), (
+            f"base_url doit se terminer par '/v1', got: {base_url!r}"
         )
 
     def test_build_judge_embeddings_uses_litellm_base_url(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """build_judge_embeddings() construit un client avec base_url se terminant par '/v1'."""
-        captured_urls: list[str] = []
+        """build_judge_embeddings() construit un OpenAIEmbeddings avec openai_api_base se terminant par '/v1'."""
+        captured_kwargs: list[dict] = []
 
-        class _MockAsyncOpenAI:
-            def __init__(self, api_key: str, base_url: str):
-                captured_urls.append(base_url)
+        class _MockOpenAIEmbeddings:
+            def __init__(self, **kwargs: Any):
+                captured_kwargs.append(kwargs)
 
-        mock_embed_cls = MagicMock(return_value=MagicMock())
-
-        monkeypatch.setattr("src.eval.runner._AsyncOpenAI_cls", _MockAsyncOpenAI)
-        with patch("src.eval.runner._OpenAIEmbeddings_cls", mock_embed_cls):
+        with patch("src.eval.runner._OpenAIEmbeddings_cls", _MockOpenAIEmbeddings):
             from src.eval.runner import build_judge_embeddings
             build_judge_embeddings()
 
-        assert len(captured_urls) >= 1
-        assert captured_urls[0].endswith("/v1"), (
-            f"base_url doit se terminer par '/v1', got: {captured_urls[0]!r}"
+        assert len(captured_kwargs) >= 1
+        base_url = captured_kwargs[0].get("openai_api_base", "")
+        assert base_url.endswith("/v1"), (
+            f"openai_api_base doit se terminer par '/v1', got: {base_url!r}"
         )
 
 
@@ -328,6 +323,7 @@ class TestCLI:
             patch("src.eval.__main__._Faithfulness_cls", return_value=MagicMock()),
             patch("src.eval.__main__._AnswerRelevancy_cls", return_value=MagicMock()),
             patch("src.eval.__main__._ContextPrecision_cls", return_value=MagicMock()),
+            patch("src.eval.__main__._RunConfig_cls", MagicMock()),
             patch("src.eval.report.write_report", mock_write_report),
             patch("src.eval.report.print_table", mock_print_table),
         ):
