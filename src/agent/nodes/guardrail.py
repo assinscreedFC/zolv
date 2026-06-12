@@ -12,7 +12,7 @@ Ce nœud est pur et synchrone en termes de logique — async pour uniformité La
 """
 from __future__ import annotations
 
-from src.agent.guardrails import RELEVANCE_FLOOR, compute_confidence, sigmoid
+from src.agent.guardrails import RELEVANCE_FLOOR, compute_confidence, normalize_citation, sigmoid
 from src.agent.stream_util import safe_stream_writer
 from src.agent.state import AgentState
 from src.config import settings
@@ -50,9 +50,12 @@ async def guardrail_node(state: AgentState) -> dict:
     if not citations:
         return {"confidence": 0.0, "escalation_reason": "GUARD-02:no_citations"}
 
-    # GUARD-02 : validation des citations — filtrer sur les ids connus
+    # GUARD-02 : validation des citations — normaliser puis filtrer sur les ids connus
     passage_ids = {p["id"] for p in passages}
-    valid_citations = [c for c in citations if c in passage_ids]
+    valid_citations = [
+        normalize_citation(c) for c in citations
+        if normalize_citation(c) in passage_ids
+    ]
     if not valid_citations:
         return {"confidence": 0.0, "escalation_reason": "GUARD-02:invalid_citations"}
 

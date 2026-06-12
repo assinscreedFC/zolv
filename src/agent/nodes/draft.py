@@ -32,7 +32,9 @@ Si les passages ne contiennent pas la réponse, réponds exactement :
 {{"draft": null, "citations": []}}
 Sinon, retourne un JSON avec :
 - "draft" : réponse en français, concise, basée uniquement sur le contexte
-- "citations" : liste des "id" des passages utilisés (au moins 1)
+- "citations" : liste des identifiants des passages utilisés (au moins 1).
+  L'identifiant est la valeur APRÈS `id:` dans le marqueur [id:VALEUR], par exemple
+  si le passage est marqué [id:abc123:0], citer "abc123:0" (sans le préfixe "id:").
 
 CONTEXTE :
 {context_block}"""
