@@ -16,7 +16,7 @@ import math
 
 import pytest
 
-from src.agent.guardrails import compute_confidence, sigmoid
+from src.agent.guardrails import compute_confidence, normalize_citation, sigmoid
 from src.agent.nodes.guardrail import guardrail_node
 
 
@@ -186,3 +186,79 @@ async def test_guard03_high_confidence_auto_sent(mock_passages) -> None:
     assert result["confidence"] > 0.0
     expected_conf = sigmoid(2.5)  # Un seul passage cité
     assert result["confidence"] == pytest.approx(expected_conf, abs=1e-4)
+
+
+# ---------------------------------------------------------------------------
+# Tests normalize_citation (robustesse multi-LLM)
+# ---------------------------------------------------------------------------
+
+def test_normalize_citation_strips_id_prefix() -> None:
+    """normalize_citation supprime le préfixe `id:` recopié par certains LLM."""
+    assert normalize_citation("id:11111111-1111-1111-1111-111111111111:0") == \
+           "11111111-1111-1111-1111-111111111111:0"
+
+
+def test_normalize_citation_strips_id_prefix_with_space() -> None:
+    """normalize_citation gère l'espace après `id:` (variante llama)."""
+    assert normalize_citation("id: 11111111-1111-1111-1111-111111111111:0") == \
+           "11111111-1111-1111-1111-111111111111:0"
+
+
+def test_normalize_citation_case_insensitive() -> None:
+    """normalize_citation est insensible à la casse du préfixe."""
+    assert normalize_citation("ID:11111111-1111-1111-1111-111111111111:0") == \
+           "11111111-1111-1111-1111-111111111111:0"
+
+
+def test_normalize_citation_idempotent() -> None:
+    """normalize_citation est idempotente — sans préfixe, retourne inchangé."""
+    raw = "11111111-1111-1111-1111-111111111111:0"
+    assert normalize_citation(raw) == raw
+
+
+def test_normalize_citation_empty_string() -> None:
+    """normalize_citation retourne chaîne vide sans erreur."""
+    assert normalize_citation("") == ""
+
+
+def test_compute_confidence_with_id_prefix(mock_passages) -> None:
+    """compute_confidence reconnaît les citations préfixées `id:`."""
+    doc_id = "11111111-1111-1111-1111-111111111111"
+    prefixed = [f"id:{doc_id}:0"]
+    normal = [f"{doc_id}:0"]
+    assert compute_confidence(mock_passages, prefixed) == pytest.approx(
+        compute_confidence(mock_passages, normal), abs=1e-9
+    )
+
+
+@pytest.mark.asyncio
+async def test_guard02_prefixed_id_citations_accepted(mock_passages) -> None:
+    """GUARD-02 : citations préfixées `id:` (llama-3.3-70b) → valides après normalisation.
+
+    Régression bug prod : llama recopie `id:` → 0 citation valide → escalade incorrecte.
+    Après fix : citations normalisées, confidence calculée, pas d'escalade.
+    """
+    doc_id = "11111111-1111-1111-1111-111111111111"
+    high_relevance_passages = mock_passages[:2]
+
+    state = {
+        "message": "Quel est le délai de retour ?",
+        "conversation_id": "11111111-1111-1111-1111-111111111111",
+        "intent": "kb_question",
+        "passages": high_relevance_passages,
+        "draft": "Vous avez 30 jours pour retourner un article.",
+        "citations": [f"id:{doc_id}:0"],  # Préfixe recopié par llama
+        "confidence": None,
+        "decision": None,
+        "escalation_reason": None,
+    }
+    result = await guardrail_node(state)
+
+    assert "escalation_reason" not in result or result.get("escalation_reason") is None, (
+        f"Ne doit pas escalader pour citation préfixée id:, got: {result.get('escalation_reason')}"
+    )
+    assert result["confidence"] > 0.0, "confidence doit être > 0 avec citation valide normalisée"
+    # Les citations retournées sont normalisées (sans préfixe)
+    assert result["citations"] == [f"{doc_id}:0"], (
+        f"Citations retournées doivent être normalisées, got: {result.get('citations')}"
+    )
