@@ -42,7 +42,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Au démarrage : Postgres + Redis + Infinity (charge bge-m3 + reranker, ~2-3 min la 1ʳᵉ fois) + LiteLLM + migrations Alembic + API + worker.
+Au démarrage : Postgres + Redis + Infinity (charge bge-m3, ~1-2 min la 1ʳᵉ fois) + LiteLLM + migrations Alembic + API + worker.
 
 Services exposés :
 - **API** : http://localhost:8000 (`/healthz`, `/readyz`, `/chat`, `/admin/*`)
@@ -51,6 +51,29 @@ Services exposés :
 - **LiteLLM** : http://localhost:4000
 
 > Sans clé LLM valide, la stack démarre mais l'agent ne peut pas rédiger (`/chat` renvoie une erreur sur l'appel LLM). Le retrieval et les embeddings (Infinity) fonctionnent sans clé externe.
+
+---
+
+## Profils de déploiement
+
+Zolv a deux profils, selon la RAM disponible. La différence : le **reranker** (cross-encoder `bge-reranker-v2-m3`), qui produit les scores de pertinence permettant à l'agent de décider s'il **répond seul** ou **escalade**.
+
+| Profil | RAM | Reranker | Comportement agent |
+|--------|-----|----------|--------------------|
+| **Léger** (défaut) | ~8 Go | off | Mode assistant : confidence plafonnée ~0.73 < seuil 0.85 → **escalade systématique** vers l'inbox humaine. Sûr, zéro hallucination, mais ne résout aucun ticket en autonomie. |
+| **Standard** (prod recommandée) | ~16 Go | on | Autonomie : les vrais scores du reranker peuvent dépasser 0.85 → l'agent **auto-envoie** les réponses fiables, escalade le reste. |
+
+```bash
+# Léger (défaut) — 1 modèle Infinity, RERANK_ENABLED=false
+docker compose up -d
+
+# Standard — 2 modèles Infinity (embed + rerank), RERANK_ENABLED=true
+docker compose -f docker-compose.yml -f docker-compose.standard.yml up -d
+```
+
+Le seuil d'auto-envoi (`CONFIDENCE_THRESHOLD=0.85`, AGENT-03) est identique sur les deux profils : la **confiance prime sur l'autonomie** (anti-hallucination). Le profil léger n'abaisse pas le seuil — il escalade simplement tant que la confiance n'est pas atteignable sans reranker.
+
+> En mode léger, mettre `RERANK_ENABLED=false` dans `.env` (déjà le défaut documenté) supprime le warning « rerank indisponible » à chaque requête.
 
 ---
 

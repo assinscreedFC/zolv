@@ -1,0 +1,32 @@
+# Profil STANDARD (prod recommandée) — reranker activé → autonomie complète
+#
+# Active le cross-encoder bge-reranker-v2-m3 en plus de bge-m3 (embeddings).
+# Les vrais scores de pertinence du reranker permettent à la confidence de
+# dépasser le seuil 0.85 (AGENT-03) → l'agent auto-envoie les réponses fiables
+# au lieu de tout escalader (mode dégradé du déploiement léger 1-modèle).
+#
+# Prérequis : ~16 Go RAM (2 modèles CPU ~1.1 Go chacun + overhead).
+# Le déploiement par défaut (docker-compose.yml seul) reste en mode LÉGER
+# (1 modèle, RERANK_ENABLED=false, escalade systématique — voir README).
+#
+# Usage :
+#   docker compose -f docker-compose.yml -f docker-compose.standard.yml up -d
+#
+# NB : ce fichier n'est PAS auto-mergé (contrairement à docker-compose.override.yml,
+# réservé au dev hot-reload). Il faut le passer explicitement avec -f.
+
+services:
+  embeddings:
+    environment:
+      # Multi-modèle : bge-m3 (embed) + bge-reranker-v2-m3 (rerank RAG-02).
+      # Semicolon-separated — Pattern 7 RESEARCH.md (infinity README).
+      INFINITY_MODEL_ID: "BAAI/bge-m3;BAAI/bge-reranker-v2-m3"
+
+  api:
+    environment:
+      # Active l'appel /rerank du pipeline (sinon fallback RRF, confidence plafonnée ~0.73)
+      RERANK_ENABLED: "true"
+
+  worker:
+    environment:
+      RERANK_ENABLED: "true"
