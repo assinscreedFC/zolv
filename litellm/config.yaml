@@ -22,10 +22,16 @@ model_list:
       api_base: "https://models.github.ai/inference"
       api_key: "os.environ/GITHUB_MODELS_KEY"
 
-  # Google AI Studio (gratuit) — fallback quand GitHub Models rate-limite (429)
+  # Groq (gratuit ~1000 req/jour) — fallback principal, llama-3.3-70b rapide
+  - model_name: groq-llama
+    litellm_params:
+      model: groq/llama-3.3-70b-versatile
+      api_key: "os.environ/GROQ_API_KEY"
+
+  # Google AI Studio (gratuit mais 20 req/jour/modèle) — fallback secondaire
   - model_name: gemini-flash
     litellm_params:
-      model: gemini/gemini-2.5-flash
+      model: gemini/gemini-2.5-flash-lite
       api_key: "os.environ/GEMINI_API_KEY"
 
   - model_name: claude-3-5-sonnet
@@ -56,11 +62,12 @@ model_list:
       api_key: "none"
 
 router_settings:
-  # Bascule auto vers Gemini si GitHub Models échoue (429 quota/rate-limit)
+  # Bascule auto si GitHub Models échoue (429 quota) : Groq d'abord, puis Gemini
   num_retries: 1
   fallbacks:
-    - gpt-4o-mini: ["gemini-flash"]
-    - gpt-4o: ["gemini-flash"]
+    - gpt-4o-mini: ["groq-llama", "gemini-flash"]
+    - gpt-4o: ["groq-llama", "gemini-flash"]
+    - groq-llama: ["gemini-flash"]
 
 general_settings:
   master_key: "os.environ/LITELLM_MASTER_KEY"  # T-03-04 — proxy protégé, jamais ouvert
