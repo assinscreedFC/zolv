@@ -70,7 +70,6 @@ export function useChat(apiBase: string): UseChatReturn {
       let buffer = "";
       // Accumulateur pour reconstruire le contenu de la bulle assistant token par token
       let assistantContent = "";
-      let assistantCreated = false;
 
       try {
         while (true) {
@@ -112,22 +111,20 @@ export function useChat(apiBase: string): UseChatReturn {
               const content = assistantContent;
 
               setMessages((prev) => {
-                if (assistantCreated) {
-                  // Mettre a jour la derniere bulle assistant
+                const lastMsg = prev[prev.length - 1];
+                if (lastMsg?.role === "assistant") {
+                  // Mettre a jour la derniere bulle assistant (replace)
                   return [
                     ...prev.slice(0, -1),
                     { role: "assistant", content },
                   ];
                 } else {
-                  // Creer la bulle assistant
+                  // Creer la bulle assistant (premier token)
                   return [...prev, { role: "assistant", content }];
                 }
               });
 
-              if (!assistantCreated) {
-                assistantCreated = true;
-                setStreamingLabel(""); // effacer le label de statut
-              }
+              setStreamingLabel(""); // effacer le label de statut des le premier token
             } else if (event.type === "done") {
               // Persister le conversation_id pour reprise
               const convId =
