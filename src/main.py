@@ -8,9 +8,11 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
 from src.agent.checkpointer import close_checkpointer, init_checkpointer
+from src.channels import registry as channel_registry
 from src.config import settings
 from src.rate_limit import limiter
 from src.routers import admin_agent, admin_dashboard, admin_inbox, admin_ingest, chat, health
+from src.routers import channels as channels_router
 from src.routers import search as admin_search
 
 
@@ -18,6 +20,7 @@ from src.routers import search as admin_search
 async def lifespan(app: FastAPI):
     """Lifespan FastAPI — initialise et ferme le checkpointer psycopg (AGENT-04)."""
     await init_checkpointer()
+    channel_registry.register_defaults()  # CHAN-04/CHAN-05 — enregistre WidgetAdapter
     yield
     await close_checkpointer()
 
@@ -56,6 +59,9 @@ def create_app() -> FastAPI:
 
     # Router dashboard Phase 6 — DASH-01, DASH-02
     app.include_router(admin_dashboard.router)
+
+    # Router channels Phase 7 — CHAN-04/CHAN-05
+    app.include_router(channels_router.router)
 
     # StaticFiles — widget IIFE + inbox SPA (T-05-24 : zero CDN tiers, self-hosted)
     # Mounts conditionnels : si dist absent en dev (frontend non buildé), ne pas casser
