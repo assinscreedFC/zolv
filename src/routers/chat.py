@@ -4,12 +4,15 @@ Premier endpoint public du produit (CHAN-02, CHAN-03).
 Sécurité : rate-limit slowapi (T-05-01), bornes DoS message (T-05-05),
 conversation_id server-issued UUID4 (T-05-04), CORS via main.py (T-05-09),
 PII jamais loggée (T-05-07), citations URL filtrées (T-05-06).
+
+Refactor CHAN-04 : normalisation entrante via WidgetAdapter (Plan 07-04).
+Le canal widget est maintenant explicitement routé via le protocole ChannelAdapter.
+Comportement SSE, session DB, rate-limit et bornes DoS restent inchangés.
 """
 from __future__ import annotations
 
 import json
 import logging
-import uuid as _uuid_mod
 from collections.abc import AsyncGenerator
 from typing import Optional
 from urllib.parse import urlparse
@@ -20,6 +23,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from src.agent.streaming import run_agent_stream
+from src.channels.widget import WidgetAdapter
 from src.db import async_session_factory
 from src.models.conversation import Conversation
 from src.models.message import Message
@@ -29,6 +33,9 @@ from src.config import settings
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="", tags=["chat"])
+
+# Singleton pur DTO — aucun état mutable, aucune dépendance DB (Pitfall 5 RESEARCH)
+_widget_adapter = WidgetAdapter()
 
 
 class ChatRequest(BaseModel):
@@ -69,9 +76,16 @@ async def chat_endpoint(body: ChatRequest, request: Request) -> StreamingRespons
     Crée ou récupère la conversation, persiste le message utilisateur,
     streame la réponse agent, puis persiste la réponse assistant.
 
+    CHAN-04 : normalisation via WidgetAdapter.parse_message (Plan 07-04).
+    Le WidgetAdapter est un pur DTO — aucun accès DB dans l'adapter lui-même.
+    async_session_factory reste importé au module level pour que le patch conftest
+    NullPool (src.routers.chat.async_session_factory) continue de fonctionner.
+
     Note sécurité : body.message n'est jamais loggé (T-05-07 — anti-PII RGPD).
     """
-    conv_id = body.conversation_id or _uuid_mod.uuid4()
+    normalized = await _widget_adapter.parse_message(body)
+    conv_id = normalized.conversation_id
+    message_text = normalized.text
 
     async def event_generator() -> AsyncGenerator[str, None]:
         # Session ouverte à l'intérieur du générateur — fermée même sur GeneratorExit
@@ -88,14 +102,14 @@ async def chat_endpoint(body: ChatRequest, request: Request) -> StreamingRespons
             user_msg = Message(
                 conversation_id=conv_id,
                 role="user",
-                content=body.message,
+                content=message_text,
             )
             session.add(user_msg)
             await session.commit()
 
             # Streamer l'agent et accumuler le draft
             full_draft = ""
-            async for sse_event in run_agent_stream(body.message, conv_id, session):
+            async for sse_event in run_agent_stream(message_text, conv_id, session):
                 # Accumuler les tokens pour persistance post-stream
                 if sse_event.get("type") == "token":
                     full_draft += sse_event.get("delta", "")
