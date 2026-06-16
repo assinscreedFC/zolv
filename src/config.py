@@ -53,6 +53,10 @@ class Settings(BaseSettings):
     CLASSIFY_MODEL: str = "gpt-4o-mini"         # GA2 — alias LiteLLM cheap classification
     DRAFT_MODEL: str = "gpt-4o-mini"            # GA4 — alias LiteLLM rédaction
 
+    # Éval CI (Phase 8 — OBS-03)
+    LLM_JUDGE_MODEL: str = "openai/gpt-4o-mini"  # alias LiteLLM juge DeepEval gate CI
+    LLM_JUDGE_SAMPLE_RATE: float = 0.08           # taux d'échantillonnage juge live (OBS-04)
+
     # Canal widget + handoff (Phase 5 — CHAN/HAND)
     CHAT_CORS_ORIGINS: list[str] = ["*"]        # override en prod : liste d'origines explicites (T-05-09)
     CHAT_RATE_LIMIT: str = "20/minute"          # slowapi format — par IP (T-05-01)
