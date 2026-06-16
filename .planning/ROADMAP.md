@@ -27,7 +27,8 @@
  (completed 2026-06-16)
 - [x] **Phase 9: Email + Telegram** - Two simple channels validate the adapter pattern end-to-end
  (completed 2026-06-16)
-- [x] **Phase 10: Slack + WhatsApp** - Complex channels with OAuth, 24h sessions, dual-backend factory (completed 2026-06-16)
+- [x] **Phase 10: Slack + WhatsApp** - Complex channels with OAuth, 24h sessions, dual-backend factory
+ (completed 2026-06-16)
 - [ ] **Phase 11: Shopify Connector** - Read-only order/return enrichment in retrieve_node, RGPD PII minimisation
 - [ ] **Phase 12: Learning Loop** - Human correction → staged DeepEval gate → KB promotion, EWMA threshold hot-reload
 
@@ -108,7 +109,10 @@ Plans:
   2. A customer asks about return eligibility and the agent replies based on the actual order's purchase date and shop policy — not a generic FAQ answer
   3. After handling a Shopify-enriched request, a Postgres query finds no PII fields (customer email, full name, address) stored in any Zolv table
   4. When the Shopify API returns an error or times out, the agent falls back to FAQ content or escalates cleanly — no unhandled exception reaches the customer
-**Plans**: TBD
+**Plans**: 2 plans
+Plans:
+- [x] 11-01-PLAN.md — Shopify connector module (anti-IDOR query + PII-safe facts + return eligibility + enrichment passage) + config + Wave 0 tests (SHOP-01..04)
+- [ ] 11-02-PLAN.md — retrieve_node intent-branch enrichment hook + integration tests + full-suite regression gate (SHOP-01, SHOP-03, SHOP-04)
 
 #### Phase 12: Learning Loop
 **Goal**: Human corrections from the inbox feed the knowledge base safely through a mandatory quality gate, and the auto-send threshold self-calibrates from accumulated feedback without a service restart
@@ -167,8 +171,8 @@ Plans:
 | 7. ChannelAdapter Foundation | v2.0 | 4/4 | Complete   | 2026-06-13 |
 | 8. Observability + CI Gate | v2.0 | 4/4 | Complete   | 2026-06-16 |
 | 9. Email + Telegram | v2.0 | 4/4 | Complete   | 2026-06-16 |
-| 10. Slack + WhatsApp | v2.0 | 4/4 | Complete   | 2026-06-16 |
-| 11. Shopify Connector | v2.0 | 0/? | Not started | - |
+| 10. Slack + WhatsApp | v2.0 | 4/4 | Complete    | 2026-06-16 |
+| 11. Shopify Connector | v2.0 | 1/2 | In Progress|  |
 | 12. Learning Loop | v2.0 | 0/? | Not started | - |
 
 ---

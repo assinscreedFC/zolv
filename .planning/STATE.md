@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Multi-canal, e-commerce, apprentissage & observabilité
 status: executing
-stopped_at: Completed 10-04-PLAN.md — escalation reply routing + registry wiring (CHAN-13)
-last_updated: "2026-06-16T14:09:22.036Z"
-last_activity: 2026-06-16 -- Phase 10 Plan 02 complete (SlackAdapter CHAN-10)
+stopped_at: Completed 11-01-PLAN.md — Shopify connector module + config (SHOP-01..04)
+last_updated: "2026-06-16T18:30:55.703Z"
+last_activity: 2026-06-16 -- Phase 11 planning complete
 progress:
   total_phases: 6
   completed_phases: 4
-  total_plans: 16
-  completed_plans: 16
-  percent: 100
+  total_plans: 18
+  completed_plans: 17
+  percent: 94
 ---
 
 # Project State
@@ -25,10 +25,10 @@ See: .planning/PROJECT.md (updated 2026-06-13)
 
 ## Current Position
 
-Phase: 10
-Plan: 02 (complete)
-Status: Executing — Plan 03 next
-Last activity: 2026-06-16 -- Phase 10 Plan 02 complete (SlackAdapter CHAN-10)
+Phase: 11
+Plan: Not started
+Status: Ready to execute
+Last activity: 2026-06-16 -- Phase 11 planning complete
 
 Progress: [██░░░░░░░░] 25%
 
@@ -36,7 +36,7 @@ Progress: [██░░░░░░░░] 25%
 
 **Velocity (v1.0 reference):**
 
-- Total plans completed: 43
+- Total plans completed: 47
 - Average duration: ~20 min/plan
 - Total execution time: ~7 jours
 
@@ -53,6 +53,7 @@ Progress: [██░░░░░░░░] 25%
 | 07 | 4 | - | - |
 | 08 | 4 | - | - |
 | 09 | 4 | - | - |
+| 10 | 4 | - | - |
 
 **v2.0 By Phase:**
 
@@ -102,6 +103,7 @@ Progress: [██░░░░░░░░] 25%
 | Phase 10 P02 | 25 | 2 tasks | 4 files |
 | Phase 10 P03 | 643 | 3 tasks | 8 files |
 | Phase 10 P04 | 48 | 3 tasks | 5 files |
+| Phase 11 P01 | 6 | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -192,6 +194,9 @@ Recent decisions affecting current work:
 - [Phase 10]: wppconnect compose service gated by profiles:[wppconnect] — default stack never starts it; WARNING on WPPConnectBackend construction
 - [Phase 10]: Non-fatal dispatch: commit human reply first, then try adapter.send_reply; failure logs channel_name only (no PII), never raises
 - [Phase 10]: get_conversation_origin uses select().where(conversation_id==X).limit(1) — FK not part of composite PK so session.get() not usable
+- [Phase 11]: Combined name+email GraphQL variable filter — anti-IDOR + anti-injection, no interpolation into query document
+- [Phase 11]: score=3.0 logit for Shopify enrichment passage — sigmoid(3.0)=0.952 > RELEVANCE_FLOOR=0.30, beats guardrail floor
+- [Phase 11]: Shopify enrichment as plain dict appended after RAG loop — skips UUID conversion path (Pitfall 5 RESEARCH)
 
 ### Pending Todos
 
@@ -213,6 +218,6 @@ None currently. External prerequisites tracked above in Pending Todos.
 
 ## Session Continuity
 
-Last session: 2026-06-16T14:09:22.024Z
-Stopped at: Completed 10-04-PLAN.md — escalation reply routing + registry wiring (CHAN-13)
+Last session: 2026-06-16T18:30:55.689Z
+Stopped at: Completed 11-01-PLAN.md — Shopify connector module + config (SHOP-01..04)
 Resume file: None
