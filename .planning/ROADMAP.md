@@ -23,7 +23,8 @@
 
 - [x] **Phase 7: ChannelAdapter Foundation** - Abstraction, webhook HMAC security, WidgetAdapter refactor, channel_ids mapping
  (completed 2026-06-13)
-- [ ] **Phase 8: Observability + CI Gate** - Langfuse SDK dual-export, PII scrubber, DeepEval CI gate, async LLM judge
+- [x] **Phase 8: Observability + CI Gate** - Langfuse SDK dual-export, PII scrubber, DeepEval CI gate, async LLM judge
+ (completed 2026-06-16)
 - [ ] **Phase 9: Email + Telegram** - Two simple channels validate the adapter pattern end-to-end
 - [ ] **Phase 10: Slack + WhatsApp** - Complex channels with OAuth, 24h sessions, dual-backend factory
 - [ ] **Phase 11: Shopify Connector** - Read-only order/return enrichment in retrieve_node, RGPD PII minimisation
@@ -61,7 +62,7 @@ Plans:
 - [x] 08-01-PLAN.md — observability.py : TracerProvider local + PIIScrubSpanProcessor + callback LiteLLM (OBS-01, OBS-02)
 - [x] 08-02-PLAN.md — Instrumentation 5 nœuds graph.py + wiring lifespan (OBS-01)
 - [x] 08-03-PLAN.md — Gate CI DeepEval DAGMetric + eval.yml + baseline directionnelle (OBS-03)
-- [ ] 08-04-PLAN.md — LLM-as-judge async Arq échantillonné 5-10% (OBS-04)
+- [x] 08-04-PLAN.md — LLM-as-judge async Arq échantillonné 5-10% (OBS-04)
 
 #### Phase 9: Email + Telegram
 **Goal**: Customers can contact support by email or Telegram and receive agent responses in the correct thread, with no risk of auto-reply loop storms
@@ -72,7 +73,12 @@ Plans:
   2. An auto-reply, noreply, or bounce email is detected and dropped — no agent response is generated, no loop is triggered
   3. A Telegram user sends a message to the bot and receives the agent's response in the same Telegram conversation
   4. Sending a forged or missing HMAC webhook to the email or Telegram endpoints returns 403
-**Plans**: TBD
+**Plans**: 4 plans
+Plans:
+- [x] 09-01-PLAN.md — Refactor router to adapter-driven verify_request + full agent chain + drop sentinel (CHAN-05 regression)
+- [ ] 09-02-PLAN.md — EmailAdapter: Mailgun HMAC + loop prevention (CHAN-08) + In-Reply-To/References threading via aiosmtplib (CHAN-07)
+- [ ] 09-03-PLAN.md — TelegramAdapter: secret-token auth + aiogram Update parse + reply to same chat (CHAN-09)
+- [ ] 09-04-PLAN.md — Wire register_defaults (email+telegram) + lifespan setWebhook + full-suite regression gate (CHAN-07, CHAN-09)
 **Note**: Initiate Meta Business phone number submission and WhatsApp Message Template drafting at Phase 9 start (external 1-7 day approval window needed before Phase 10).
 
 #### Phase 10: Slack + WhatsApp
@@ -153,8 +159,8 @@ Plans:
 | 5. Canal widget + handoff | v1.0 | 5/5 | Complete | 2026-06-11 |
 | 6. Dashboard + éval | v1.0 | 3/3 | Complete | 2026-06-11 |
 | 7. ChannelAdapter Foundation | v2.0 | 4/4 | Complete   | 2026-06-13 |
-| 8. Observability + CI Gate | v2.0 | 3/4 | In Progress|  |
-| 9. Email + Telegram | v2.0 | 0/? | Not started | - |
+| 8. Observability + CI Gate | v2.0 | 4/4 | Complete   | 2026-06-16 |
+| 9. Email + Telegram | v2.0 | 1/4 | In Progress|  |
 | 10. Slack + WhatsApp | v2.0 | 0/? | Not started | - |
 | 11. Shopify Connector | v2.0 | 0/? | Not started | - |
 | 12. Learning Loop | v2.0 | 0/? | Not started | - |

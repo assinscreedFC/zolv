@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Multi-canal, e-commerce, apprentissage & observabilité
 status: executing
-stopped_at: Completed 08-03-PLAN.md — gate DeepEval DAGMetric + eval.yml + garde non-skippable test_golden_is_precomputed
-last_updated: "2026-06-16T01:13:11.789Z"
-last_activity: 2026-06-16
+stopped_at: Completed 09-01-PLAN.md — adapter-driven dispatch refactor
+last_updated: "2026-06-16T10:09:04.653Z"
+last_activity: 2026-06-16 -- Phase 09 Plan 01 complete (adapter-driven dispatch)
 progress:
   total_phases: 6
-  completed_phases: 1
-  total_plans: 8
-  completed_plans: 7
-  percent: 88
+  completed_phases: 2
+  total_plans: 12
+  completed_plans: 9
+  percent: 75
 ---
 
 # Project State
@@ -21,22 +21,22 @@ progress:
 See: .planning/PROJECT.md (updated 2026-06-13)
 
 **Core value:** Agent résout les tickets de façon fiable et auditable — citation obligatoire, score confiance, éval au cœur. La confiance prime sur l'autonomie maximale.
-**Current focus:** Phase 08 — observability-ci-gate
+**Current focus:** Phase 09 — email-telegram
 
 ## Current Position
 
-Phase: 08 (observability-ci-gate) — EXECUTING
-Plan: 4 of 4
-Status: Ready to execute
-Last activity: 2026-06-16
+Phase: 9
+Plan: 1 of 4 complete
+Status: Executing
+Last activity: 2026-06-16 -- Phase 09 Plan 01 complete (adapter-driven dispatch)
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [██░░░░░░░░] 25%
 
 ## Performance Metrics
 
 **Velocity (v1.0 reference):**
 
-- Total plans completed: 27
+- Total plans completed: 35
 - Average duration: ~20 min/plan
 - Total execution time: ~7 jours
 
@@ -51,6 +51,7 @@ Progress: [░░░░░░░░░░] 0%
 | 05 | 5 | - | - |
 | 06 | 3 | - | - |
 | 07 | 4 | - | - |
+| 08 | 4 | - | - |
 
 **v2.0 By Phase:**
 
@@ -91,6 +92,8 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 08 P01 | 10 | 2 tasks | 7 files |
 | Phase 08 P02 | 37 | 3 tasks | 3 files |
 | Phase 08 P03 | 9 | 3 tasks | 6 files |
+| Phase 08 P04 | 47 | 3 tasks | 6 files |
+| Phase 09 P01 | 17 | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -155,6 +158,12 @@ Recent decisions affecting current work:
 - [Phase 08]: DAGMetric scores discrets (pas G-Eval) + LiteLLMModel(temperature=0) : déterminisme CI gate OBS-03
 - [Phase 08]: test_golden_is_precomputed sans skipif (BLOCKER 4) : garde non-skippable garantit que le gate ne peut jamais dégénérer en stub logic-only
 - [Phase 08]: LiteLLMModel importé depuis deepeval.models.llms.litellm_model (set_litellm_model absent en 4.0.6) — fix API découvert à l'exécution
+- [Phase 08]: Noop fixture patche src.routers.chat.maybe_enqueue_judge uniquement — les tests sampler appellent le module source directement, patcher la source les neutralise
+- [Phase 08]: Pool Arq singleton _arq_pool_singleton global (Pitfall 5) — un pool par process, pas de create_pool par réponse
+- [Phase 08]: await maybe_enqueue_judge directement (pas asyncio.create_task) — enqueue Redis < quelques ms post-stream, task orphelin dans SSE generator risque annulation à fermeture
+- [Phase 09]: [Phase 09-01]: router delegates auth to adapter.verify_request() — no hardcoded verify_webhook() in router
+- [Phase 09]: [Phase 09-01]: DroppedMessage sentinel in base.py — adapter raises from parse_message, router returns 200 (never 4xx prevents retry loop storms)
+- [Phase 09]: [Phase 09-01]: noop_channels_run_agent autouse fixture in conftest patches src.routers.channels.run_agent — prevents checkpointer RuntimeError in channel tests
 
 ### Pending Todos
 
@@ -176,6 +185,6 @@ None currently. External prerequisites tracked above in Pending Todos.
 
 ## Session Continuity
 
-Last session: 2026-06-16T01:13:11.779Z
-Stopped at: Completed 08-03-PLAN.md — gate DeepEval DAGMetric + eval.yml + garde non-skippable test_golden_is_precomputed
+Last session: 2026-06-16T10:08:59.166Z
+Stopped at: Completed 09-01-PLAN.md — adapter-driven dispatch refactor
 Resume file: None
