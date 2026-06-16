@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_scoped_session
 
 from src.config import settings
 from src.db import async_session_factory
+from src.eval.llm_judge import llm_judge_job
 
 logger = logging.getLogger(__name__)
 
@@ -92,7 +93,7 @@ async def ingest_crawl_job(
 class WorkerSettings:
     """WorkerSettings Arq — jobs d'ingestion + scoped session (D-07)."""
 
-    functions = [ping, ingest_upload_job, ingest_crawl_job]
+    functions = [ping, ingest_upload_job, ingest_crawl_job, llm_judge_job]
     on_job_start = on_job_start
     on_job_end = on_job_end
     redis_settings = RedisSettings.from_dsn(str(settings.REDIS_URL))

@@ -8,6 +8,8 @@ PII jamais loggée (T-05-07), citations URL filtrées (T-05-06).
 Refactor CHAN-04 : normalisation entrante via WidgetAdapter (Plan 07-04).
 Le canal widget est maintenant explicitement routé via le protocole ChannelAdapter.
 Comportement SSE, session DB, rate-limit et bornes DoS restent inchangés.
+
+OBS-04 : hook LLM-as-judge asynchrone fire-and-forget (Plan 08-04).
 """
 from __future__ import annotations
 
@@ -25,6 +27,7 @@ from pydantic import BaseModel, Field
 from src.agent.streaming import run_agent_stream
 from src.channels.widget import WidgetAdapter
 from src.db import async_session_factory
+from src.eval.llm_judge import maybe_enqueue_judge
 from src.models.conversation import Conversation
 from src.models.message import Message
 from src.rate_limit import limiter
@@ -81,6 +84,9 @@ async def chat_endpoint(body: ChatRequest, request: Request) -> StreamingRespons
     async_session_factory reste importé au module level pour que le patch conftest
     NullPool (src.routers.chat.async_session_factory) continue de fonctionner.
 
+    OBS-04 : maybe_enqueue_judge appelé après persistance assistant (fire-and-forget).
+    Le sampler est déjà fire-and-forget en interne — jamais de propagation d'exception.
+
     Note sécurité : body.message n'est jamais loggé (T-05-07 — anti-PII RGPD).
     """
     normalized = await _widget_adapter.parse_message(body)
@@ -109,6 +115,7 @@ async def chat_endpoint(body: ChatRequest, request: Request) -> StreamingRespons
 
             # Streamer l'agent et accumuler le draft
             full_draft = ""
+            _judge_contexts: list[str] = []  # OBS-04 — contextes capturés depuis l'event done
             async for sse_event in run_agent_stream(message_text, conv_id, session):
                 # Accumuler les tokens pour persistance post-stream
                 if sse_event.get("type") == "token":
@@ -129,6 +136,10 @@ async def chat_endpoint(body: ChatRequest, request: Request) -> StreamingRespons
                     # Garantir que conversation_id est présent dans done (T-05-04)
                     if not sse_event.get("conversation_id"):
                         sse_event = {**sse_event, "conversation_id": str(conv_id)}
+                    # OBS-04 — capturer les textes de contexte pour le juge (hors hot-path)
+                    _judge_contexts = [
+                        c.get("text", "") for c in raw_citations if isinstance(c, dict)
+                    ]
 
                 yield f"event: {sse_event['type']}\ndata: {json.dumps(sse_event)}\n\n"
 
@@ -141,6 +152,13 @@ async def chat_endpoint(body: ChatRequest, request: Request) -> StreamingRespons
                 )
                 session.add(assistant_msg)
                 await session.commit()
+
+            # OBS-04 — échantillonnage LLM-as-judge hors hot-path (fire-and-forget)
+            # maybe_enqueue_judge avale toutes ses exceptions en interne (T-08-17).
+            # L'enqueue Redis est rapide (< quelques ms post-stream) — pas de create_task
+            # orphelin qui risquerait d'être annulé à la fermeture du générateur SSE.
+            if full_draft:
+                await maybe_enqueue_judge(conv_id, full_draft, _judge_contexts)
 
     return StreamingResponse(
         event_generator(),

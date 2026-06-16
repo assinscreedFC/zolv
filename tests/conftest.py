@@ -114,6 +114,28 @@ def override_limiter_memory():
             pass
 
 
+@pytest.fixture(autouse=True)
+def noop_maybe_enqueue_judge(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Remplace maybe_enqueue_judge dans chat.py par un no-op async (OBS-04, déterminisme).
+
+    Le sampler a ~8% de chances de tenter un enqueue Redis lors des tests /chat.
+    Redis n'est pas disponible hors Docker — on court-circuite la référence importée
+    dans src.routers.chat uniquement (pas dans src.eval.llm_judge) pour garantir le
+    déterminisme des tests /chat sans casser les tests dédiés du sampler qui appellent
+    directement maybe_enqueue_judge depuis src.eval.llm_judge.
+    """
+    async def _noop(*args, **kwargs) -> None:
+        return None
+
+    # Patch uniquement la référence importée dans chat.py — pas le module source
+    # (les tests test_llm_judge_sampler.py utilisent la référence directe dans llm_judge)
+    try:
+        import src.routers.chat as chat_mod
+        monkeypatch.setattr(chat_mod, "maybe_enqueue_judge", _noop)
+    except ImportError:
+        pass
+
+
 @pytest.fixture
 async def async_client() -> AsyncGenerator[AsyncClient, None]:
     from src.main import app
