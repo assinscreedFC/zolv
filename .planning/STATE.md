@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Multi-canal, e-commerce, apprentissage & observabilité
 status: executing
-stopped_at: Completed 08-02-PLAN.md — 5 nœuds instrumentés + wiring lifespan + test OBS-01 vert
-last_updated: "2026-06-16T00:56:37.871Z"
+stopped_at: Completed 08-03-PLAN.md — gate DeepEval DAGMetric + eval.yml + garde non-skippable test_golden_is_precomputed
+last_updated: "2026-06-16T01:13:11.789Z"
 last_activity: 2026-06-16
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 8
-  completed_plans: 6
-  percent: 75
+  completed_plans: 7
+  percent: 88
 ---
 
 # Project State
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-06-13)
 ## Current Position
 
 Phase: 08 (observability-ci-gate) — EXECUTING
-Plan: 3 of 4
+Plan: 4 of 4
 Status: Ready to execute
 Last activity: 2026-06-16
 
@@ -90,6 +90,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 07 P04 | 20 | 3 tasks | 2 files |
 | Phase 08 P01 | 10 | 2 tasks | 7 files |
 | Phase 08 P02 | 37 | 3 tasks | 3 files |
+| Phase 08 P03 | 9 | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -151,6 +152,9 @@ Recent decisions affecting current work:
 - [Phase 08]: Pas de langfuse v2.0 — LangfuseSpanProcessor différé v2.1 (OBS-05), LOCAL-ONLY décidé CONTEXT.md
 - [Phase 08]: provider.get_tracer() direct dans tests OBS-01 — OTel interdit set_tracer_provider une seconde fois par process
 - [Phase 08]: functools.partial remplacé par wrappers async instrumentés pour branches session is not None (retrieve, decide)
+- [Phase 08]: DAGMetric scores discrets (pas G-Eval) + LiteLLMModel(temperature=0) : déterminisme CI gate OBS-03
+- [Phase 08]: test_golden_is_precomputed sans skipif (BLOCKER 4) : garde non-skippable garantit que le gate ne peut jamais dégénérer en stub logic-only
+- [Phase 08]: LiteLLMModel importé depuis deepeval.models.llms.litellm_model (set_litellm_model absent en 4.0.6) — fix API découvert à l'exécution
 
 ### Pending Todos
 
@@ -172,6 +176,6 @@ None currently. External prerequisites tracked above in Pending Todos.
 
 ## Session Continuity
 
-Last session: 2026-06-16T00:56:37.859Z
-Stopped at: Completed 08-02-PLAN.md — 5 nœuds instrumentés + wiring lifespan + test OBS-01 vert
+Last session: 2026-06-16T01:13:11.779Z
+Stopped at: Completed 08-03-PLAN.md — gate DeepEval DAGMetric + eval.yml + garde non-skippable test_golden_is_precomputed
 Resume file: None
