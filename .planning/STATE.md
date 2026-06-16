@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Multi-canal, e-commerce, apprentissage & observabilité
 status: executing
-stopped_at: Completed 08-01-PLAN.md — TracerProvider + PIIScrubSpanProcessor + LiteLLM callback (OBS-01/OBS-02 verts, zéro egress prouvé)
-last_updated: "2026-06-16T00:17:06.337Z"
+stopped_at: Completed 08-02-PLAN.md — 5 nœuds instrumentés + wiring lifespan + test OBS-01 vert
+last_updated: "2026-06-16T00:56:37.871Z"
 last_activity: 2026-06-16
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 8
-  completed_plans: 5
-  percent: 63
+  completed_plans: 6
+  percent: 75
 ---
 
 # Project State
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-06-13)
 ## Current Position
 
 Phase: 08 (observability-ci-gate) — EXECUTING
-Plan: 2 of 4
+Plan: 3 of 4
 Status: Ready to execute
 Last activity: 2026-06-16
 
@@ -89,6 +89,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 07 P02 | 10 | 3 tasks | 5 files |
 | Phase 07 P04 | 20 | 3 tasks | 2 files |
 | Phase 08 P01 | 10 | 2 tasks | 7 files |
+| Phase 08 P02 | 37 | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -148,6 +149,8 @@ Recent decisions affecting current work:
 - [Phase 08]: _on_ending() dual hook (OTel SDK 1.40+) : PIIScrubSpanProcessor implémente _on_ending + on_end pour compatibilité SDK 1.34-1.42+ sans héritage module-level
 - [Phase 08]: Zéro egress LOCAL-ONLY : OTLPSpanExporter attaché uniquement si OTEL_EXPORTER_OTLP_ENDPOINT non vide — prouvé par test_local_export.py
 - [Phase 08]: Pas de langfuse v2.0 — LangfuseSpanProcessor différé v2.1 (OBS-05), LOCAL-ONLY décidé CONTEXT.md
+- [Phase 08]: provider.get_tracer() direct dans tests OBS-01 — OTel interdit set_tracer_provider une seconde fois par process
+- [Phase 08]: functools.partial remplacé par wrappers async instrumentés pour branches session is not None (retrieve, decide)
 
 ### Pending Todos
 
@@ -169,6 +172,6 @@ None currently. External prerequisites tracked above in Pending Todos.
 
 ## Session Continuity
 
-Last session: 2026-06-16T00:17:06.326Z
-Stopped at: Completed 08-01-PLAN.md — TracerProvider + PIIScrubSpanProcessor + LiteLLM callback (OBS-01/OBS-02 verts, zéro egress prouvé)
+Last session: 2026-06-16T00:56:37.859Z
+Stopped at: Completed 08-02-PLAN.md — 5 nœuds instrumentés + wiring lifespan + test OBS-01 vert
 Resume file: None

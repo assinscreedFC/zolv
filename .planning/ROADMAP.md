@@ -59,7 +59,7 @@ Plans:
 **Plans**: 4 plans
 Plans:
 - [x] 08-01-PLAN.md — observability.py : TracerProvider local + PIIScrubSpanProcessor + callback LiteLLM (OBS-01, OBS-02)
-- [ ] 08-02-PLAN.md — Instrumentation 5 nœuds graph.py + wiring lifespan (OBS-01)
+- [x] 08-02-PLAN.md — Instrumentation 5 nœuds graph.py + wiring lifespan (OBS-01)
 - [ ] 08-03-PLAN.md — Gate CI DeepEval DAGMetric + eval.yml + baseline directionnelle (OBS-03)
 - [ ] 08-04-PLAN.md — LLM-as-judge async Arq échantillonné 5-10% (OBS-04)
 
@@ -153,7 +153,7 @@ Plans:
 | 5. Canal widget + handoff | v1.0 | 5/5 | Complete | 2026-06-11 |
 | 6. Dashboard + éval | v1.0 | 3/3 | Complete | 2026-06-11 |
 | 7. ChannelAdapter Foundation | v2.0 | 4/4 | Complete   | 2026-06-13 |
-| 8. Observability + CI Gate | v2.0 | 1/4 | In Progress|  |
+| 8. Observability + CI Gate | v2.0 | 2/4 | In Progress|  |
 | 9. Email + Telegram | v2.0 | 0/? | Not started | - |
 | 10. Slack + WhatsApp | v2.0 | 0/? | Not started | - |
 | 11. Shopify Connector | v2.0 | 0/? | Not started | - |
