@@ -25,6 +25,7 @@ from src.channels._db import get_conversation_origin
 from src.db import async_session_factory
 from src.models.conversation import Conversation
 from src.models.message import Message
+from src.repos.feedback_repo import create_feedback_log, get_first_user_question
 from src.routers.admin_auth import require_admin_key
 
 logger = logging.getLogger(__name__)
@@ -41,9 +42,11 @@ class ReplyRequest(BaseModel):
 
     content est borné à 5000 chars maximum (DoS protection T-05-16).
     min_length=1 rejette les réponses vides.
+    is_correction=True déclenche la capture d'un feedback_log (LEARN-01, opt-in).
     """
 
     content: str = Field(..., min_length=1, max_length=5000)
+    is_correction: bool = False
 
 
 @router.get("/inbox")
@@ -137,6 +140,19 @@ async def send_reply(conversation_id: UUID, body: ReplyRequest) -> dict:
             .where(Conversation.id == conversation_id)
             .values(status="resolved")
         )
+
+        # LEARN-01 — correction opt-in : crée un feedback_log status=pending.
+        # Uniquement si is_correction=True (non-breaking, plain replies inchangées).
+        # PII (original_question, corrected_answer) jamais loggé (T-12-02).
+        if body.is_correction:
+            original_question = await get_first_user_question(session, conversation_id)
+            await create_feedback_log(
+                session,
+                conversation_id=conversation_id,
+                original_question=original_question or "",
+                corrected_answer=body.content,
+            )
+            # Note : l'enqueue du gate job (Plan 02) sera ajouté ici ultérieurement.
 
         await session.commit()
 

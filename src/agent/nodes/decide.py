@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.agent.state import AgentState
 from src.config import settings
 from src.models.conversation import Conversation
+from src.models.system_config import get_auto_send_threshold
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +44,7 @@ async def decide_node(state: AgentState, session: AsyncSession) -> dict:
     if intent == "smalltalk":
         decision = "escalated"
         reason: str | None = "SMALLTALK:no_kb_answer"
-    elif confidence >= settings.CONFIDENCE_THRESHOLD:
+    elif confidence >= await get_auto_send_threshold(session):  # LEARN-04 : seuil live
         decision = "auto_sent"
         reason = None
     else:
@@ -53,10 +54,15 @@ async def decide_node(state: AgentState, session: AsyncSession) -> dict:
     # Mise à jour de la conversation en DB (AGENT-03, AGENT-04)
     # UPDATE direct via Core SQL — évite les problèmes d'identité ORM et de greenlet
     # cross-loop dans les tests d'intégration NullPool + asyncpg (Rule 1 - Bug).
+    # confidence persistée uniquement sur auto_sent — source de données EWMA (LEARN-03).
     await session.execute(
         update(Conversation)
         .where(Conversation.id == state["conversation_id"])
-        .values(status=decision, draft=draft)
+        .values(
+            status=decision,
+            draft=draft,
+            confidence=(confidence if decision == "auto_sent" else None),
+        )
     )
     await session.flush()
 
