@@ -25,7 +25,8 @@
  (completed 2026-06-13)
 - [x] **Phase 8: Observability + CI Gate** - Langfuse SDK dual-export, PII scrubber, DeepEval CI gate, async LLM judge
  (completed 2026-06-16)
-- [x] **Phase 9: Email + Telegram** - Two simple channels validate the adapter pattern end-to-end (completed 2026-06-16)
+- [x] **Phase 9: Email + Telegram** - Two simple channels validate the adapter pattern end-to-end
+ (completed 2026-06-16)
 - [ ] **Phase 10: Slack + WhatsApp** - Complex channels with OAuth, 24h sessions, dual-backend factory
 - [ ] **Phase 11: Shopify Connector** - Read-only order/return enrichment in retrieve_node, RGPD PII minimisation
 - [ ] **Phase 12: Learning Loop** - Human correction → staged DeepEval gate → KB promotion, EWMA threshold hot-reload
@@ -90,7 +91,12 @@ Plans:
   2. A WhatsApp customer receives the agent's response via the Meta Cloud API backend (default: `WHATSAPP_BACKEND=cloudapi`)
   3. An operator sets `WHATSAPP_BACKEND=wppconnect` and the system routes through the WPPConnect Docker Compose profile without any code change; production docs mark this backend as dev/demo-only
   4. When an agent escalates, the human operator's inbox reply is delivered to the customer on the same channel where they originally wrote (email, Telegram, Slack, or WhatsApp)
-**Plans**: TBD
+**Plans**: 4 plans
+Plans:
+- [x] 10-01-PLAN.md — slack_sdk dep + channel_agent_job (worker-built adapter) + router async-dispatch branch + GET challenge route (CHAN-10, CHAN-11)
+- [ ] 10-02-PLAN.md — SlackAdapter: SignatureVerifier HMAC + url_verification + retry dedup + in-thread reply (CHAN-10)
+- [ ] 10-03-PLAN.md — WhatsAppAdapter + backend Protocol/factory (cloudapi default / wppconnect profile) + .env.example (CHAN-11, CHAN-12)
+- [ ] 10-04-PLAN.md — get_conversation_origin reverse lookup + non-fatal inbox dispatch + register_defaults wiring + full-suite gate (CHAN-13)
 **External prerequisite**: Meta Business verified number and approved Message Templates must be in place before Phase 10 goes live (initiated at Phase 9 start).
 
 #### Phase 11: Shopify Connector
@@ -161,7 +167,7 @@ Plans:
 | 7. ChannelAdapter Foundation | v2.0 | 4/4 | Complete   | 2026-06-13 |
 | 8. Observability + CI Gate | v2.0 | 4/4 | Complete   | 2026-06-16 |
 | 9. Email + Telegram | v2.0 | 4/4 | Complete   | 2026-06-16 |
-| 10. Slack + WhatsApp | v2.0 | 0/? | Not started | - |
+| 10. Slack + WhatsApp | v2.0 | 1/4 | In Progress|  |
 | 11. Shopify Connector | v2.0 | 0/? | Not started | - |
 | 12. Learning Loop | v2.0 | 0/? | Not started | - |
 

@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Multi-canal, e-commerce, apprentissage & observabilité
 status: executing
-stopped_at: Completed 09-04-PLAN.md — registry wiring + Telegram setWebhook (CHAN-07/09)
-last_updated: "2026-06-16T11:48:11.371Z"
-last_activity: 2026-06-16
+stopped_at: Completed 10-01-PLAN.md — async-dispatch foundation (CHAN-10/11)
+last_updated: "2026-06-16T12:49:14.911Z"
+last_activity: 2026-06-16 -- Phase 10 planning complete
 progress:
   total_phases: 6
   completed_phases: 3
-  total_plans: 12
-  completed_plans: 12
-  percent: 100
+  total_plans: 16
+  completed_plans: 13
+  percent: 81
 ---
 
 # Project State
@@ -25,10 +25,10 @@ See: .planning/PROJECT.md (updated 2026-06-13)
 
 ## Current Position
 
-Phase: 9
-Plan: 4 of 4 complete
+Phase: 10
+Plan: Not started
 Status: Ready to execute
-Last activity: 2026-06-16
+Last activity: 2026-06-16 -- Phase 10 planning complete
 
 Progress: [██░░░░░░░░] 25%
 
@@ -36,7 +36,7 @@ Progress: [██░░░░░░░░] 25%
 
 **Velocity (v1.0 reference):**
 
-- Total plans completed: 35
+- Total plans completed: 43
 - Average duration: ~20 min/plan
 - Total execution time: ~7 jours
 
@@ -52,6 +52,7 @@ Progress: [██░░░░░░░░] 25%
 | 06 | 3 | - | - |
 | 07 | 4 | - | - |
 | 08 | 4 | - | - |
+| 09 | 4 | - | - |
 
 **v2.0 By Phase:**
 
@@ -97,6 +98,7 @@ Progress: [██░░░░░░░░] 25%
 | Phase 09 P02 | 30 | 4 tasks | 9 files |
 | Phase 09 P03 | 451 | 3 tasks | 4 files |
 | Phase 09-email-telegram P04 | 4343 | 3 tasks | 3 files |
+| Phase 10 P01 | 8 | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -176,6 +178,8 @@ Recent decisions affecting current work:
 - [Phase 09]: [Phase 09-03]: aiogram==3.26.0 pinned in pyproject.toml (was installed but undeclared)
 - [Phase 09-email-telegram]: register_defaults() uses local imports for EmailAdapter+TelegramAdapter — same pattern as WidgetAdapter to avoid circular import at module load
 - [Phase 09-email-telegram]: [Phase 09-04]: setWebhook guarded by if tg_token and tg_url — email-only and test deployments boot without Telegram env vars (T-09-15); transient error logs warning, never crashes startup
+- [Phase 10]: _build_async_adapter direct imports (not registry.get) — worker process registry always empty (Pitfall 7)
+- [Phase 10]: ASYNC_CHANNELS frozenset in router — explicit name set, not duck-typed is_async attribute
 
 ### Pending Todos
 
@@ -197,6 +201,6 @@ None currently. External prerequisites tracked above in Pending Todos.
 
 ## Session Continuity
 
-Last session: 2026-06-16T11:48:11.360Z
-Stopped at: Completed 09-04-PLAN.md — registry wiring + Telegram setWebhook (CHAN-07/09)
+Last session: 2026-06-16T12:49:14.900Z
+Stopped at: Completed 10-01-PLAN.md — async-dispatch foundation (CHAN-10/11)
 Resume file: None
