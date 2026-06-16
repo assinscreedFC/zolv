@@ -64,6 +64,14 @@ class Settings(BaseSettings):
     WIDGET_STATIC_DIR: str = "frontend/widget/dist"
     INBOX_STATIC_DIR: str = "frontend/inbox/dist"
 
+    # Shopify Connector (Phase 11 — SHOP-01..04). Intégration optionnelle :
+    # le connecteur est désactivé (fetch_order_facts retourne None) si domain ou token est None.
+    SHOPIFY_SHOP_DOMAIN: str | None = None        # ex. "mystore.myshopify.com"
+    SHOPIFY_ADMIN_TOKEN: SecretStr | None = None  # X-Shopify-Access-Token, scope read_orders, jamais loggé
+    SHOPIFY_API_VERSION: str = "2026-04"          # version stable Admin GraphQL courante
+    SHOPIFY_RETURN_WINDOW_DAYS: int = 30          # fenêtre de retour configurable (SHOP-02)
+    SHOPIFY_TIMEOUT: float = 5.0                  # timeout secondes hot-path (SHOP-04)
+
 
 # Singleton — échoue à l'import si une variable requise manque (fail-fast)
 settings = Settings()
