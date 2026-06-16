@@ -9,13 +9,15 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.models.conversation import Conversation
 from src.models.feedback_log import FeedbackLog
 from src.models.message import Message
+from src.models.system_config import SystemConfig
 
 logger = logging.getLogger(__name__)
 
@@ -163,3 +165,54 @@ async def mark_rejected(
         .values(status="rejected")
     )
     logger.info("feedback_log rejected id=%s", feedback_log_id)
+
+
+async def get_corrected_auto_send_confidences(session: AsyncSession) -> list[float]:
+    """Retourne les confidences des réponses auto-sent corrigées dans la fenêtre EWMA.
+
+    Requête : conversations.confidence pour les conversations avec status=auto_sent
+    ET une ligne dans feedback_logs dans les LEARN_EWMA_WINDOW_DAYS derniers jours.
+    Ordonnée par feedback_logs.created_at ASC (chronologique) pour l'EWMA récursive
+    — les valeurs récentes ont plus de poids (propriété EWMA).
+
+    PII : confidence est un float brut (pas de donnée personnelle). (T-12-13)
+
+    Args:
+        session: Session SQLAlchemy — pas de commit.
+
+    Returns:
+        Liste de floats (confidences), possiblement vide si aucune donnée dans la fenêtre.
+    """
+    from src.config import settings
+
+    cutoff = datetime.now(timezone.utc) - timedelta(days=settings.LEARN_EWMA_WINDOW_DAYS)
+
+    result = await session.execute(
+        select(Conversation.confidence)
+        .join(FeedbackLog, FeedbackLog.conversation_id == Conversation.id)
+        .where(
+            Conversation.status == "auto_sent",
+            Conversation.confidence.isnot(None),
+            FeedbackLog.created_at >= cutoff,
+        )
+        .order_by(FeedbackLog.created_at.asc())
+    )
+    return list(result.scalars().all())
+
+
+async def write_threshold(session: AsyncSession, value: float) -> None:
+    """Met à jour le seuil auto-send dans system_config (UPDATE WHERE id=1).
+
+    N'insère jamais une 2ème row — UPDATE uniquement (Pitfall 6, T-12-12).
+    L'appelant est responsable du commit.
+
+    Args:
+        session: Session SQLAlchemy — pas de commit.
+        value: Nouveau seuil clamped [LEARN_THRESHOLD_MIN, LEARN_THRESHOLD_MAX].
+    """
+    await session.execute(
+        update(SystemConfig)
+        .where(SystemConfig.id == 1)
+        .values(auto_send_threshold=value, updated_at=func.now())
+    )
+    logger.info("system_config threshold updated value=%.4f", value)

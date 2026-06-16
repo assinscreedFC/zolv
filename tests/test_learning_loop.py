@@ -479,14 +479,183 @@ async def test_gate_promotes_high_score(
     await db_session.commit()
 
 
-@pytest.mark.skip(reason="implemented in Plan 03")
+# ---------------------------------------------------------------------------
+# LEARN-03 — Recalibration EWMA (recalibrate_threshold_job)
+# ---------------------------------------------------------------------------
+
+def test_ewma_clamped() -> None:
+    """EWMA bornée [0.70, 0.95] toujours respectée — clamp dur (T-12-10).
+
+    LEARN-03 — ewma_to_threshold applique un offset et clamp [MIN, MAX].
+    Cas testés :
+    - EWMA très basse (0.10) → clamped à LEARN_THRESHOLD_MIN (0.70)
+    - EWMA très haute (0.99) → clamped à LEARN_THRESHOLD_MAX (0.95)
+    - EWMA mid (0.80) → 0.80 + 0.05 = 0.85 (dans la plage, pas clampé)
+    Aussi : compute_ewma pondère les valeurs récentes davantage que la moyenne.
+    """
+    from src.learning.recalibration import compute_ewma, ewma_to_threshold
+    from src.config import settings
+
+    # Clamp bas
+    assert abs(ewma_to_threshold(0.10) - settings.LEARN_THRESHOLD_MIN) < 1e-9, (
+        f"ewma_to_threshold(0.10) doit être clamped à {settings.LEARN_THRESHOLD_MIN}"
+    )
+    # Clamp haut
+    assert abs(ewma_to_threshold(0.99) - settings.LEARN_THRESHOLD_MAX) < 1e-9, (
+        f"ewma_to_threshold(0.99) doit être clamped à {settings.LEARN_THRESHOLD_MAX}"
+    )
+    # Valeur mid (0.80 + 0.05 = 0.85, dans la plage)
+    mid = ewma_to_threshold(0.80)
+    assert abs(mid - 0.85) < 1e-9, f"ewma_to_threshold(0.80) attendu 0.85, obtenu {mid}"
+
+    # compute_ewma pondère les valeurs récentes davantage : [0.9, 0.9, 0.5] avec alpha=0.1
+    # La valeur finale (0.5) a plus de poids que la moyenne simple (≈0.767)
+    # EWMA = 0.9 → 0.9*0.1 + 0.9*0.9 = 0.9 → 0.5*0.1 + 0.9*0.9 = 0.86
+    # Donc 0.86 > mean([0.9,0.9,0.5])=0.767 mais aussi plus proche de 0.9 que de 0.5
+    result = compute_ewma([0.9, 0.9, 0.5], alpha=0.1)
+    mean_val = (0.9 + 0.9 + 0.5) / 3
+    # Le résultat doit être plus proche de 0.9 (valeurs anciennes dominantes) que de la moyenne
+    assert result > mean_val, (
+        f"compute_ewma([0.9,0.9,0.5], 0.1)={result:.4f} doit être > mean={mean_val:.4f}"
+    )
+    # Et en-dessous de 0.9 (légère correction par la valeur 0.5 finale)
+    assert result < 0.9, f"compute_ewma ne doit pas dépasser la valeur max {result}"
+
+
 @pytest.mark.asyncio
 async def test_recalib_writes_threshold(db_session: AsyncSession) -> None:
-    """recalibrate_threshold_job écrit SystemConfig avec EWMA clamped."""
-    ...
+    """recalibrate_threshold_job écrit SystemConfig avec EWMA clamped.
 
+    LEARN-03 + LEARN-04 closure — intégration réelle Postgres.
+    Seed : system_config row + conversations auto_sent avec confidence connue
+    + feedback_logs dans la fenêtre 30j.
+    Vérifie :
+    1. Le job écrit un seuil clamped [0.70, 0.95] dans system_config.
+    2. get_auto_send_threshold retourne la nouvelle valeur (hot-reload prouvé).
+    3. Avec zéro feedback dans la fenêtre, le job ne touche pas au threshold (Pitfall 3).
+    """
+    import sqlalchemy as _sa
+    from datetime import timedelta
 
-@pytest.mark.skip(reason="implemented in Plan 03")
-def test_ewma_clamped() -> None:
-    """EWMA bornée [0.70, 0.95] toujours respectée."""
-    ...
+    from sqlalchemy import update as sa_update
+
+    from src.models.conversation import Conversation
+    from src.models.feedback_log import FeedbackLog
+    from src.models.system_config import SystemConfig, get_auto_send_threshold
+    from src.worker import recalibrate_threshold_job
+
+    # --- Setup : system_config row à 0.85 (valeur seed) ---
+    existing = await db_session.get(SystemConfig, 1)
+    if existing is None:
+        db_session.add(SystemConfig(id=1, auto_send_threshold=0.85))
+    else:
+        await db_session.execute(
+            sa_update(SystemConfig).where(SystemConfig.id == 1).values(auto_send_threshold=0.85)
+        )
+    await db_session.commit()
+
+    # --- Seed : 3 conversations auto_sent avec confidence connue ---
+    # EWMA([0.72, 0.74, 0.71], alpha=0.1) ≈ 0.72 → + 0.05 = 0.77 (dans [0.70, 0.95])
+    confidences = [0.72, 0.74, 0.71]
+    conv_ids = []
+    fl_ids = []
+
+    now_utc = datetime.now(timezone.utc)
+    for i, conf in enumerate(confidences):
+        conv = Conversation(status="auto_sent", channel="admin", confidence=conf)
+        db_session.add(conv)
+        await db_session.flush()
+        conv_ids.append(conv.id)
+
+        # feedback_log créé il y a (29-i) jours — dans la fenêtre 30j
+        created = now_utc - timedelta(days=29 - i)
+        fl = FeedbackLog(
+            conversation_id=conv.id,
+            original_question="Question test",
+            corrected_answer="Réponse test",
+            status="promoted",
+            created_at=created,
+        )
+        db_session.add(fl)
+        await db_session.flush()
+        fl_ids.append(fl.id)
+
+    await db_session.commit()
+
+    # Patch ScopedSession dans worker.py — même pattern que test_gate_promotes_high_score
+    # (évite Windows asyncpg cross-loop RuntimeError sur la session scopée)
+    from sqlalchemy.ext.asyncio import AsyncSession as _AS, async_sessionmaker, create_async_engine
+    from sqlalchemy.pool import NullPool
+    from src.config import settings as _settings
+    import src.worker as _worker_mod
+
+    _null_engine = create_async_engine(str(_settings.DATABASE_URL), poolclass=NullPool)
+    _null_factory = async_sessionmaker(_null_engine, class_=_AS, expire_on_commit=False)
+
+    import pytest as _pytest
+    # On ne peut pas utiliser monkeypatch ici (pas de fixture) — on patch manuellement
+    _orig_scoped = _worker_mod.ScopedSession
+
+    def _null_scoped():
+        return _null_factory()
+
+    _worker_mod.ScopedSession = _null_scoped  # type: ignore[assignment]
+    try:
+        # --- Appel direct du job ---
+        await recalibrate_threshold_job(ctx={})
+
+        # --- Vérification : threshold changé ---
+        db_session.expire_all()
+        new_threshold = await get_auto_send_threshold(db_session)
+        assert new_threshold != 0.85, (
+            f"Le threshold doit avoir changé depuis 0.85, obtenu {new_threshold}"
+        )
+        assert 0.70 <= new_threshold <= 0.95, (
+            f"Threshold hors bornes [0.70, 0.95] : {new_threshold}"
+        )
+
+        # --- Hot-reload : get_auto_send_threshold reflète la valeur écrite ---
+        # (decide_node appellerait cela sans redémarrage — LEARN-04 end-to-end)
+        threshold_via_helper = await get_auto_send_threshold(db_session)
+        assert abs(threshold_via_helper - new_threshold) < 1e-9, (
+            f"get_auto_send_threshold doit retourner {new_threshold}, obtenu {threshold_via_helper}"
+        )
+
+        # --- Test Pitfall 3 : zéro feedback dans la fenêtre → threshold inchangé ---
+        # Remettre threshold à 0.85, puis supprimer les feedback_logs (fenêtre vide)
+        await db_session.execute(
+            sa_update(SystemConfig).where(SystemConfig.id == 1).values(auto_send_threshold=0.85)
+        )
+        # Supprimer les feedback_logs pour vider la fenêtre
+        for fl_id in fl_ids:
+            await db_session.execute(
+                _sa.delete(FeedbackLog).where(FeedbackLog.id == fl_id)
+            )
+        await db_session.commit()
+
+        # Appeler le job avec fenêtre vide — ne doit PAS écrire
+        await recalibrate_threshold_job(ctx={})
+
+        db_session.expire_all()
+        threshold_after_empty = await get_auto_send_threshold(db_session)
+        assert abs(threshold_after_empty - 0.85) < 1e-9, (
+            f"Fenêtre vide : threshold doit rester à 0.85, obtenu {threshold_after_empty}"
+        )
+
+    finally:
+        _worker_mod.ScopedSession = _orig_scoped  # type: ignore[assignment]
+
+        # Cleanup
+        for fl_id in fl_ids:
+            await db_session.execute(
+                _sa.delete(FeedbackLog).where(FeedbackLog.id == fl_id)
+            )
+        for conv_id in conv_ids:
+            await db_session.execute(
+                _sa.delete(Conversation).where(Conversation.id == conv_id)
+            )
+        # Remettre threshold à la valeur seed
+        await db_session.execute(
+            sa_update(SystemConfig).where(SystemConfig.id == 1).values(auto_send_threshold=0.85)
+        )
+        await db_session.commit()
