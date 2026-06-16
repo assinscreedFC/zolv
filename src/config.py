@@ -72,6 +72,14 @@ class Settings(BaseSettings):
     SHOPIFY_RETURN_WINDOW_DAYS: int = 30          # fenêtre de retour configurable (SHOP-02)
     SHOPIFY_TIMEOUT: float = 5.0                  # timeout secondes hot-path (SHOP-04)
 
+    # Learning Loop (Phase 12 — LEARN-01..04)
+    LEARN_GATE_THRESHOLD: float = 0.85       # faithfulness gate pour corrections (LEARN-02)
+    LEARN_EWMA_ALPHA: float = 0.1            # lissage EWMA (LEARN-03, verrouillé ROADMAP)
+    LEARN_EWMA_WINDOW_DAYS: int = 30         # fenêtre de lookback EWMA
+    LEARN_THRESHOLD_MIN: float = 0.70        # borne inférieure clamp seuil auto-send
+    LEARN_THRESHOLD_MAX: float = 0.95        # borne supérieure clamp seuil auto-send
+    LEARN_THRESHOLD_OFFSET: float = 0.05     # offset EWMA→seuil (RESEARCH A1)
+
 
 # Singleton — échoue à l'import si une variable requise manque (fail-fast)
 settings = Settings()
