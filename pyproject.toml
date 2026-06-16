@@ -48,6 +48,11 @@ eval = [
     "langchain-openai>=1.3.0",
     "langchain-community>=0.3.27,<0.4",
     "datasets>=4.0.0",
+    "deepeval==4.0.6",
+]
+obs = [
+    "opentelemetry-sdk>=1.34,<2",
+    "opentelemetry-exporter-otlp-proto-http>=1.34,<2",
 ]
 
 # torch + torchvision CPU uniquement (docling/transformers le tirent transitif).
