@@ -109,6 +109,52 @@ def _build_async_adapter(channel: str):
     return None
 
 
+async def gate_correction_job(
+    ctx: dict,
+    feedback_log_id: str,
+) -> None:
+    """Job Arq — gate qualité asynchrone pour les corrections opérateur (LEARN-02).
+
+    Score la correction via le juge LiteLLM souverain (zéro egress).
+    score < LEARN_GATE_THRESHOLD → mark_rejected (jamais indexé).
+    score >= LEARN_GATE_THRESHOLD → promote_correction (ingest Q/A KB) + mark_promoted.
+
+    PII (original_question, corrected_answer) jamais loggé (T-12-09).
+    """
+    from uuid import UUID
+
+    from src.eval.correction_gate import promote_correction, score_correction
+    from src.repos.feedback_repo import (
+        get_feedback_log,
+        mark_promoted,
+        mark_rejected,
+        set_score,
+    )
+
+    fl_id = UUID(feedback_log_id)
+    session: AsyncSession = ScopedSession()
+    try:
+        fl = await get_feedback_log(session, fl_id)
+        if fl is None:
+            logger.warning("gate_correction_job — feedback_log introuvable id=%s", fl_id)
+            return
+
+        # PII — ne pas logger original_question ni corrected_answer (T-12-09)
+        score = await score_correction(fl.original_question, fl.corrected_answer)
+        await set_score(session, fl_id, score)
+
+        if score >= settings.LEARN_GATE_THRESHOLD:
+            await promote_correction(session, fl_id, fl.original_question, fl.corrected_answer)
+            await mark_promoted(session, fl_id)
+        else:
+            await mark_rejected(session, fl_id)
+
+        await session.commit()
+    except Exception:
+        await session.rollback()
+        raise
+
+
 async def channel_agent_job(
     ctx: dict,
     channel: str,
@@ -143,7 +189,7 @@ async def channel_agent_job(
 class WorkerSettings:
     """WorkerSettings Arq — jobs d'ingestion + scoped session (D-07)."""
 
-    functions = [ping, ingest_upload_job, ingest_crawl_job, llm_judge_job, channel_agent_job]
+    functions = [ping, ingest_upload_job, ingest_crawl_job, llm_judge_job, channel_agent_job, gate_correction_job]
     on_job_start = on_job_start
     on_job_end = on_job_end
     redis_settings = RedisSettings.from_dsn(str(settings.REDIS_URL))

@@ -144,17 +144,29 @@ async def send_reply(conversation_id: UUID, body: ReplyRequest) -> dict:
         # LEARN-01 — correction opt-in : crée un feedback_log status=pending.
         # Uniquement si is_correction=True (non-breaking, plain replies inchangées).
         # PII (original_question, corrected_answer) jamais loggé (T-12-02).
+        feedback_log_id: str | None = None
         if body.is_correction:
             original_question = await get_first_user_question(session, conversation_id)
-            await create_feedback_log(
+            feedback_log = await create_feedback_log(
                 session,
                 conversation_id=conversation_id,
                 original_question=original_question or "",
                 corrected_answer=body.content,
             )
-            # Note : l'enqueue du gate job (Plan 02) sera ajouté ici ultérieurement.
+            feedback_log_id = str(feedback_log.id)
 
         await session.commit()
+
+    # Enqueue gate job AFTER commit so the row is visible to the worker (LEARN-02).
+    # Fire-and-forget — never 500 the inbox on enqueue failure.
+    if feedback_log_id is not None:
+        try:
+            from src.eval.llm_judge import _get_or_create_pool
+
+            pool = await _get_or_create_pool()
+            await pool.enqueue_job("gate_correction_job", feedback_log_id)
+        except Exception:
+            pass  # fire-and-forget — jamais bloquer l'inbox (T-12-07)
 
     # CHAN-13 — deliver the human reply on the customer's origin channel.
     # Non-fatal: the reply is already persisted; channel failure must not 500 the inbox.
