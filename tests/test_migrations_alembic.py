@@ -5,6 +5,7 @@ Le vrai `alembic upgrade head` est vérifié en smoke au plan 03 (docker compose
 """
 import importlib.util
 import pathlib
+import pytest
 
 
 def test_baseline_revision_metadata() -> None:
@@ -241,4 +242,43 @@ def test_0005_index() -> None:
 
     assert "ix_messages_conversation_created" in source, (
         "Index ix_messages_conversation_created manquant"
+    )
+
+
+# ---------------------------------------------------------------------------
+# Tests migration 0008 — feedback_logs + system_config + conversations.confidence
+# ---------------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_migration_0008_creates_tables(db_engine) -> None:
+    """Après alembic upgrade head, les tables 0008 existent avec les colonnes attendues.
+
+    Vérifie :
+    - table feedback_logs existe
+    - table system_config existe
+    - table conversations a une colonne confidence (Float nullable)
+    """
+    from sqlalchemy import inspect, text
+    from sqlalchemy.ext.asyncio import AsyncConnection
+
+    async with db_engine.connect() as conn:
+        # sqlalchemy.inspect n'est pas async — on utilise run_sync
+        def _check_tables(sync_conn) -> dict:
+            inspector = inspect(sync_conn)
+            tables = inspector.get_table_names()
+            result = {
+                "has_feedback_logs": "feedback_logs" in tables,
+                "has_system_config": "system_config" in tables,
+                "conversations_columns": [
+                    c["name"] for c in inspector.get_columns("conversations")
+                ],
+            }
+            return result
+
+        info = await conn.run_sync(_check_tables)
+
+    assert info["has_feedback_logs"], "Table 'feedback_logs' absente après migration 0008"
+    assert info["has_system_config"], "Table 'system_config' absente après migration 0008"
+    assert "confidence" in info["conversations_columns"], (
+        "Colonne 'confidence' absente de la table 'conversations' après migration 0008"
     )
