@@ -16,6 +16,7 @@ from src.agent.stream_util import safe_stream_writer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.agent.state import AgentState
+from src.integrations.shopify import build_enrichment_passage, fetch_order_facts
 from src.rag.pipeline import retrieve as rag_retrieve
 
 logger = logging.getLogger(__name__)
@@ -47,5 +48,22 @@ async def retrieve_node(state: AgentState, session: AsyncSession) -> dict:
         # Construire l'id de citation stable (RankedPassage n'a pas de champ id natif)
         d["id"] = f"{d['document_id']}:{d['chunk_index']}"
         passages_dicts.append(d)
+
+    # Enrichissement Shopify (Phase 11 — SHOP-01/02). Uniquement pour les intents
+    # commande/retour. fetch_order_facts ne lève jamais et renvoie None sur échec
+    # (timeout, identifiants manquants, connecteur désactivé) → fallback RAG (SHOP-04).
+    # Le passage est PRÉFIXÉ (pas appended) pour rester passages[0] (score 3.0 →
+    # sigmoid 0.952 > RELEVANCE_FLOOR) et être cité par draft_node (Pitfall 4).
+    # Aucune PII n'entre dans state : build_enrichment_passage ne contient que des
+    # champs non-PII (SHOP-03). Le retour reste {"passages": ...} uniquement.
+    intent = state.get("intent")
+    if intent in ("order_status", "return"):
+        try:
+            facts = await fetch_order_facts(state["message"])
+            if facts is not None:
+                passages_dicts = [build_enrichment_passage(facts)] + passages_dicts
+        except Exception:
+            logger.warning("retrieve_node: enrichissement Shopify ignoré", exc_info=True)
+            # SHOP-04 : jamais de propagation — passages RAG restent disponibles
 
     return {"passages": passages_dicts}
