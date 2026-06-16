@@ -34,6 +34,7 @@ dependencies = [
     "psycopg-pool==3.3.1",
     "litellm==1.88.1",
     "slowapi==0.1.9",
+    "aiosmtplib==5.1.1",
 ]
 
 [dependency-groups]

@@ -5,7 +5,8 @@ Consommé par Email/Telegram/Slack/WhatsApp adapters dans les Phases 9-11.
 
 Sécurité :
 - external_id n'est jamais loggué (peut être PII : email, numéro de téléphone) — T-7-09
-- Lookup via session.get() avec PK composite — ORM paramétré, zéro interpolation SQL — T-7-04
+- anchor et recipient (adresses email) ne sont jamais loggués — T-7-09
+- Lookup via session.get() avec PK — ORM paramétré, zéro interpolation SQL — T-7-04
 """
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models.channel_id import ChannelIdMapping
 from src.models.conversation import Conversation
+from src.models.email_recipient import EmailReplyRecipient
 
 
 async def get_or_create_conversation(
@@ -53,3 +55,44 @@ async def get_or_create_conversation(
     )
     await session.commit()
     return conv.id
+
+
+async def set_reply_recipient(
+    session: AsyncSession, anchor: str, address: str
+) -> None:
+    """Persiste l'adresse expéditeur inbound keyed par le thread anchor.
+
+    Upsert par anchor (PK) — last-write-wins pour le même thread.
+    Appel dans la même session/transaction que get_or_create_conversation
+    → atomicité garantie, race-free par thread anchor.
+
+    Args:
+        session: Session SQLAlchemy async partagée (même txn que parse_message).
+        anchor: Thread anchor (In-Reply-To si présent, sinon Message-ID).
+                PII (adresse email) — jamais loggué (T-7-09).
+        address: Adresse expéditeur inbound (NormalizedMessage.sender_ref).
+                 PII — jamais loggué (T-7-09).
+    """
+    existing = await session.get(EmailReplyRecipient, anchor)
+    if existing:
+        existing.recipient = address
+    else:
+        session.add(EmailReplyRecipient(anchor=anchor, recipient=address))
+    await session.flush()
+
+
+async def get_reply_recipient(
+    session: AsyncSession, anchor: str
+) -> str | None:
+    """Résoudre le thread anchor → adresse expéditeur inbound pour le To: SMTP.
+
+    Args:
+        session: Session SQLAlchemy async.
+        anchor: Thread anchor (== NormalizedMessage.external_id).
+                PII — jamais loggué (T-7-09).
+
+    Returns:
+        Adresse expéditeur inbound, ou None si anchor inconnu.
+    """
+    row = await session.get(EmailReplyRecipient, anchor)
+    return row.recipient if row else None
