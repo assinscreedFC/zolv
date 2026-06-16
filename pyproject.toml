@@ -35,6 +35,7 @@ dependencies = [
     "litellm==1.88.1",
     "slowapi==0.1.9",
     "aiosmtplib==5.1.1",
+    "aiogram==3.26.0",
 ]
 
 [dependency-groups]

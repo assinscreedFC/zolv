@@ -152,7 +152,7 @@ async def test_missing_secret_403(monkeypatch: pytest.MonkeyPatch) -> None:
     a = TelegramAdapter()
     req = _make_request(TEXT_UPDATE, secret_header=SECRET)
     with pytest.raises(HTTPException) as exc_info:
-        await adapter.verify_request(req)
+        await a.verify_request(req)
     assert exc_info.value.status_code == 403
 
 
