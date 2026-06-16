@@ -34,6 +34,12 @@ class NormalizedMessage:
     """Référence expéditeur canal-native (email, user_id Telegram, numéro WA…)."""
 
 
+class DroppedMessage(Exception):
+    """Raised by an adapter's parse_message to signal the inbound was dropped
+    (loop prevention CHAN-08). The router catches it and returns HTTP 200 —
+    never 4xx (providers retry on non-200 → loop storm, RESEARCH Pitfall 4)."""
+
+
 @runtime_checkable
 class ChannelAdapter(Protocol):
     """Contrat structural pour tous les adaptateurs de canal (CHAN-04).

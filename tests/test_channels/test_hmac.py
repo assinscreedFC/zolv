@@ -19,6 +19,7 @@ import pytest
 
 from src.channels.base import NormalizedMessage
 from src.channels import registry as _registry
+from src.channels.security import verify_webhook
 
 # ---------------------------------------------------------------------------
 # Constantes de test
@@ -34,16 +35,25 @@ SECRET = "test-secret-xyz"
 
 
 class _DummyAdapter:
-    """Adaptateur factice satisfaisant le Protocol ChannelAdapter structurellement."""
+    """Adaptateur factice satisfaisant le Protocol ChannelAdapter structurellement.
+
+    verify_request délègue à verify_webhook (HMAC-SHA256) — cohérent avec le
+    refactor Plan 09-01 où chaque adapter gère sa propre auth.
+    Accepte un nom de canal configurable pour les tests multi-canal.
+    """
+
+    def __init__(self, channel: str = CHANNEL) -> None:
+        self._channel = channel
 
     async def verify_request(self, request: Any) -> bool:
+        await verify_webhook(request, channel=self._channel)
         return True
 
     async def parse_message(self, request: Any) -> NormalizedMessage:
         return NormalizedMessage(
             conversation_id=uuid.uuid4(),
             external_id="hmac-test-ext",
-            channel=CHANNEL,
+            channel=self._channel,
             text="hmac test",
             sender_ref="hmac-sender",
         )
@@ -119,7 +129,7 @@ async def test_missing_secret_returns_403(async_client) -> None:
     son secret env, pour prouver que verify_webhook retourne 403 (pas 500).
     """
     # Enregistrer le canal sans secret dans le registry
-    _registry.register("nosecretchan", _DummyAdapter())
+    _registry.register("nosecretchan", _DummyAdapter("nosecretchan"))
 
     body = json.dumps({"text": "hello"}).encode()
     # On utilise la signature du canal de test (incorrecte pour nosecretchan)

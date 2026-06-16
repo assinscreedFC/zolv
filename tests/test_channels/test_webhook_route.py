@@ -15,6 +15,7 @@ import pytest
 
 from src.channels.base import NormalizedMessage
 from src.channels import registry as _registry
+from src.channels.security import verify_webhook
 
 # ---------------------------------------------------------------------------
 # Constantes de test
@@ -31,9 +32,14 @@ SECRET = "test-secret-xyz"
 
 
 class _DummyAdapter:
-    """Adaptateur factice satisfaisant le Protocol ChannelAdapter structurellement."""
+    """Adaptateur factice satisfaisant le Protocol ChannelAdapter structurellement.
+
+    verify_request délègue à verify_webhook (HMAC-SHA256) — cohérent avec le
+    refactor Plan 09-01 où chaque adapter gère sa propre auth.
+    """
 
     async def verify_request(self, request: Any) -> bool:
+        await verify_webhook(request, channel=CHANNEL)
         return True
 
     async def parse_message(self, request: Any) -> NormalizedMessage:
@@ -112,7 +118,7 @@ async def test_valid_signature_returns_200(async_client) -> None:
         },
     )
     assert resp.status_code == 200
-    assert resp.json().get("status") == "accepted"
+    assert resp.json().get("status") == "ok"
 
 
 @pytest.mark.asyncio

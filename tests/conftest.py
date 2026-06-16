@@ -94,6 +94,14 @@ def override_limiter_memory():
     except Exception:
         pass
 
+    original_factory_channels = None
+    try:
+        import src.routers.channels as channels_mod
+        original_factory_channels = channels_mod.async_session_factory
+        channels_mod.async_session_factory = _null_factory
+    except Exception:
+        pass
+
     yield
 
     rate_limit_mod.limiter = original_limiter
@@ -112,6 +120,31 @@ def override_limiter_memory():
             dash_mod.async_session_factory = original_factory_dash
         except Exception:
             pass
+    if original_factory_channels is not None:
+        try:
+            channels_mod.async_session_factory = original_factory_channels
+        except Exception:
+            pass
+
+
+@pytest.fixture(autouse=True)
+def noop_channels_run_agent(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Remplace run_agent dans channels.py par un no-op async (Plan 09-01).
+
+    Le checkpointer LangGraph n'est pas initialisé hors Docker — sans ce patch,
+    tous les tests de canal qui passent verify_request lèvent RuntimeError
+    "Checkpointer not initialized". On patche uniquement la référence importée
+    dans src.routers.channels (pas src.agent.runner) pour ne pas casser les
+    tests dédiés de l'agent qui appellent runner directement.
+    """
+    async def _noop_run_agent(message: str, conversation_id, session) -> dict:
+        return {"draft": "noop-draft", "citations": []}
+
+    try:
+        import src.routers.channels as channels_mod
+        monkeypatch.setattr(channels_mod, "run_agent", _noop_run_agent)
+    except ImportError:
+        pass
 
 
 @pytest.fixture(autouse=True)
