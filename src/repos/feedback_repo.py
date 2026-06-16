@@ -9,8 +9,9 @@ from __future__ import annotations
 
 import logging
 import uuid
+from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models.feedback_log import FeedbackLog
@@ -85,3 +86,80 @@ async def create_feedback_log(
         conversation_id,
     )
     return feedback_log
+
+
+async def get_feedback_log(
+    session: AsyncSession,
+    feedback_log_id: uuid.UUID,
+) -> FeedbackLog | None:
+    """Retourne un FeedbackLog par son id, ou None.
+
+    Utilise session.get() qui consulte l'identity map avant la DB.
+
+    Args:
+        session: Session SQLAlchemy — pas de commit.
+        feedback_log_id: UUID du feedback_log à récupérer.
+
+    Returns:
+        FeedbackLog ou None si non trouvé.
+    """
+    return await session.get(FeedbackLog, feedback_log_id)
+
+
+async def set_score(
+    session: AsyncSession,
+    feedback_log_id: uuid.UUID,
+    score: float,
+) -> None:
+    """Persiste le score de fidélité sur un feedback_log.
+
+    Args:
+        session: Session SQLAlchemy — pas de commit.
+        feedback_log_id: UUID du feedback_log cible.
+        score: Score de fidélité 0.0–1.0 calculé par le gate.
+    """
+    await session.execute(
+        update(FeedbackLog)
+        .where(FeedbackLog.id == feedback_log_id)
+        .values(faithfulness_score=score)
+    )
+
+
+async def mark_promoted(
+    session: AsyncSession,
+    feedback_log_id: uuid.UUID,
+) -> None:
+    """Marque un feedback_log comme promu dans la KB.
+
+    Passe status à "promoted" et promoted_at à l'heure courante UTC.
+
+    Args:
+        session: Session SQLAlchemy — pas de commit.
+        feedback_log_id: UUID du feedback_log cible.
+    """
+    await session.execute(
+        update(FeedbackLog)
+        .where(FeedbackLog.id == feedback_log_id)
+        .values(status="promoted", promoted_at=datetime.now(timezone.utc))
+    )
+    logger.info("feedback_log promoted id=%s", feedback_log_id)
+
+
+async def mark_rejected(
+    session: AsyncSession,
+    feedback_log_id: uuid.UUID,
+) -> None:
+    """Marque un feedback_log comme rejeté (score insuffisant).
+
+    Passe status à "rejected". La correction ne sera jamais indexée.
+
+    Args:
+        session: Session SQLAlchemy — pas de commit.
+        feedback_log_id: UUID du feedback_log cible.
+    """
+    await session.execute(
+        update(FeedbackLog)
+        .where(FeedbackLog.id == feedback_log_id)
+        .values(status="rejected")
+    )
+    logger.info("feedback_log rejected id=%s", feedback_log_id)
