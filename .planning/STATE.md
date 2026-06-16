@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Multi-canal, e-commerce, apprentissage & observabilité
 status: executing
-stopped_at: Completed 09-01-PLAN.md — adapter-driven dispatch refactor
-last_updated: "2026-06-16T10:09:04.653Z"
-last_activity: 2026-06-16 -- Phase 09 Plan 01 complete (adapter-driven dispatch)
+stopped_at: Completed 09-02-PLAN.md — EmailAdapter CHAN-07/08
+last_updated: "2026-06-16T10:22:46.965Z"
+last_activity: 2026-06-16
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 12
-  completed_plans: 9
-  percent: 75
+  completed_plans: 10
+  percent: 83
 ---
 
 # Project State
@@ -26,9 +26,9 @@ See: .planning/PROJECT.md (updated 2026-06-13)
 ## Current Position
 
 Phase: 9
-Plan: 1 of 4 complete
-Status: Executing
-Last activity: 2026-06-16 -- Phase 09 Plan 01 complete (adapter-driven dispatch)
+Plan: 2 of 4 complete
+Status: Ready to execute
+Last activity: 2026-06-16
 
 Progress: [██░░░░░░░░] 25%
 
@@ -94,6 +94,7 @@ Progress: [██░░░░░░░░] 25%
 | Phase 08 P03 | 9 | 3 tasks | 6 files |
 | Phase 08 P04 | 47 | 3 tasks | 6 files |
 | Phase 09 P01 | 17 | 2 tasks | 5 files |
+| Phase 09 P02 | 30 | 4 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -164,6 +165,9 @@ Recent decisions affecting current work:
 - [Phase 09]: [Phase 09-01]: router delegates auth to adapter.verify_request() — no hardcoded verify_webhook() in router
 - [Phase 09]: [Phase 09-01]: DroppedMessage sentinel in base.py — adapter raises from parse_message, router returns 200 (never 4xx prevents retry loop storms)
 - [Phase 09]: [Phase 09-01]: noop_channels_run_agent autouse fixture in conftest patches src.routers.channels.run_agent — prevents checkpointer RuntimeError in channel tests
+- [Phase 09]: Mailgun timestamp+token HMAC: verify_request implements its own HMAC-SHA256 over f'{timestamp}{token}' — verify_webhook() incompatible, NOT reused
+- [Phase 09]: Thread anchor = In-Reply-To if present else Message-ID — single deterministic key for channel_ids, recipient store, and outbound threading headers (CHAN-07)
+- [Phase 09]: DB-backed recipient store (EmailReplyRecipient table) instead of in-process dict — race-free under concurrent inbound emails (T-09-10)
 
 ### Pending Todos
 
@@ -185,6 +189,6 @@ None currently. External prerequisites tracked above in Pending Todos.
 
 ## Session Continuity
 
-Last session: 2026-06-16T10:08:59.166Z
-Stopped at: Completed 09-01-PLAN.md — adapter-driven dispatch refactor
+Last session: 2026-06-16T10:22:46.953Z
+Stopped at: Completed 09-02-PLAN.md — EmailAdapter CHAN-07/08
 Resume file: None
