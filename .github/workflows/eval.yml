@@ -1,0 +1,49 @@
+name: deepeval-gate
+
+on:
+  pull_request:
+    paths:
+      - "src/agent/**"
+      - "src/rag/**"
+      - "src/eval/**"
+      - "eval/golden.jsonl"
+      - "eval/baseline.json"
+      - "tests/test_eval/**"
+
+jobs:
+  deepeval-gate:
+    name: DeepEval Faithfulness Gate (OBS-03)
+    runs-on: ubuntu-latest
+
+    env:
+      LITELLM_BASE_URL: ${{ secrets.LITELLM_BASE_URL }}
+      LITELLM_MASTER_KEY: ${{ secrets.LITELLM_MASTER_KEY }}
+      LLM_JUDGE_MODEL: ${{ secrets.LLM_JUDGE_MODEL }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      REDIS_URL: ${{ secrets.REDIS_URL }}
+      ADMIN_API_KEY: ${{ secrets.ADMIN_API_KEY }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        run: pip install uv
+
+      - name: Install dependencies (eval group)
+        run: uv sync --group eval --group dev
+
+      - name: Install pytest-timeout
+        run: uv pip install pytest-timeout
+
+      - name: Run DeepEval gate (garde golden + scoring)
+        # CRITIQUE : ne PAS utiliser -k ni --deselect — la garde non-skippable
+        # test_golden_is_precomputed DOIT s'exécuter dans ce job (BLOCKER 4).
+        # Le job exécute : garde golden + tests logique + scoring réel.
+        run: |
+          uv run python -m pytest tests/test_eval/test_ci_gate.py -v --timeout=180
