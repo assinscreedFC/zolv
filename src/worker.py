@@ -169,6 +169,7 @@ async def channel_agent_job(
     PII (external_id, text) never logged (T-7-09).
     """
     from src.agent.runner import run_agent
+    from src.eval.llm_judge import maybe_enqueue_judge
 
     session = ScopedSession()
     try:
@@ -178,13 +179,19 @@ async def channel_agent_job(
         await session.rollback()
         raise
 
+    draft = result.get("draft") or ""
+    citations = result.get("citations") or []
+
     adapter = _build_async_adapter(channel)
     if adapter is not None:
-        await adapter.send_reply(
-            external_id,
-            result.get("draft") or "",
-            result.get("citations") or [],
-        )
+        await adapter.send_reply(external_id, draft, citations)
+
+    # OBS-04 — échantillonnage LLM-as-judge pour les canaux async (Slack, WhatsApp).
+    # Même couverture que le hot-path widget (chat.py). Fire-and-forget : maybe_enqueue_judge
+    # avale toutes ses exceptions en interne (T-08-17). PII (draft) jamais loggé.
+    if draft:
+        judge_contexts = [c.get("text", "") for c in citations if isinstance(c, dict)]
+        await maybe_enqueue_judge(uuid.UUID(conversation_id), draft, judge_contexts)
 
 
 async def recalibrate_threshold_job(ctx: dict) -> None:

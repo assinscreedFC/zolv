@@ -1,4 +1,4 @@
-name: deepeval-gate
+name: ragas-faithfulness-gate
 
 on:
   pull_request:
@@ -11,8 +11,8 @@ on:
       - "tests/test_eval/**"
 
 jobs:
-  deepeval-gate:
-    name: DeepEval Faithfulness Gate (OBS-03)
+  ragas-faithfulness-gate:
+    name: RAGAS Faithfulness Gate (OBS-03)
     runs-on: ubuntu-latest
 
     env:
@@ -41,7 +41,7 @@ jobs:
       - name: Install pytest-timeout
         run: uv pip install pytest-timeout
 
-      - name: Run DeepEval gate (garde golden + scoring)
+      - name: Run RAGAS faithfulness gate (garde golden + scoring)
         # CRITIQUE : ne PAS utiliser -k ni --deselect — la garde non-skippable
         # test_golden_is_precomputed DOIT s'exécuter dans ce job (BLOCKER 4).
         # Le job exécute : garde golden + tests logique + scoring réel.

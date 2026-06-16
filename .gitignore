@@ -48,3 +48,7 @@ frontend/inbox/dist/
 
 # Planning docs archived in _planning-archive repo, not tracked here
 .planning/
+.gstack/
+
+# Knowledge graph — généré par /graphify, non tracké
+graphify-out/
