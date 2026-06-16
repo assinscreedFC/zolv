@@ -1,3 +1,4 @@
+import logging
 import os
 from contextlib import asynccontextmanager
 
@@ -16,13 +17,34 @@ from src.routers import admin_agent, admin_dashboard, admin_inbox, admin_ingest,
 from src.routers import channels as channels_router
 from src.routers import search as admin_search
 
+logger = logging.getLogger(__name__)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Lifespan FastAPI — initialise et ferme le checkpointer psycopg (AGENT-04)."""
     await init_checkpointer()
-    channel_registry.register_defaults()  # CHAN-04/CHAN-05 — enregistre WidgetAdapter
+    channel_registry.register_defaults()  # CHAN-04/CHAN-05/CHAN-07/CHAN-09 — widget+email+telegram
     app.state.otel_provider = setup_tracing()  # OBS-01 — spans par nœud + callback LiteLLM
+
+    # CHAN-09 — Telegram setWebhook (guarded by env presence — T-09-14, T-09-15)
+    # Guard ensures email-only and test deployments boot without Telegram config.
+    tg_token = os.environ.get("TELEGRAM_BOT_TOKEN")
+    tg_url = os.environ.get("TELEGRAM_WEBHOOK_URL")
+    tg_secret = os.environ.get("CHANNEL_TELEGRAM_SECRET")
+    if tg_token and tg_url:
+        from aiogram import Bot
+
+        _tg_bot = Bot(token=tg_token)
+        try:
+            await _tg_bot.set_webhook(url=tg_url, secret_token=tg_secret)
+        except Exception:
+            # Transient Telegram API error must not crash startup (T-09-15).
+            # Token/secret never logged (T-09-14).
+            logger.warning("Telegram setWebhook failed — bot will not receive updates until resolved")
+        finally:
+            await _tg_bot.session.close()
+
     yield
     shutdown_tracing(getattr(app.state, "otel_provider", None))
     await close_checkpointer()
