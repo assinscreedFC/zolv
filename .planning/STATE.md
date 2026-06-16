@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Multi-canal, e-commerce, apprentissage & observabilité
 status: executing
-stopped_at: Completed 09-03-PLAN.md — TelegramAdapter CHAN-09
-last_updated: "2026-06-16T10:33:13.951Z"
+stopped_at: Completed 09-04-PLAN.md — registry wiring + Telegram setWebhook (CHAN-07/09)
+last_updated: "2026-06-16T11:48:11.371Z"
 last_activity: 2026-06-16
 progress:
   total_phases: 6
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 12
-  completed_plans: 11
-  percent: 92
+  completed_plans: 12
+  percent: 100
 ---
 
 # Project State
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-06-13)
 ## Current Position
 
 Phase: 9
-Plan: 3 of 4 complete
+Plan: 4 of 4 complete
 Status: Ready to execute
 Last activity: 2026-06-16
 
@@ -96,6 +96,7 @@ Progress: [██░░░░░░░░] 25%
 | Phase 09 P01 | 17 | 2 tasks | 5 files |
 | Phase 09 P02 | 30 | 4 tasks | 9 files |
 | Phase 09 P03 | 451 | 3 tasks | 4 files |
+| Phase 09-email-telegram P04 | 4343 | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -173,6 +174,8 @@ Recent decisions affecting current work:
 - [Phase 09]: [Phase 09-03]: Update.model_validate context={bot:self.bot} mandatory — aiogram v3 Pitfall 2, TypeError without it
 - [Phase 09]: [Phase 09-03]: DroppedMessage on no message/edited_message or no text — non-text Telegram updates silently accepted, no retry storm
 - [Phase 09]: [Phase 09-03]: aiogram==3.26.0 pinned in pyproject.toml (was installed but undeclared)
+- [Phase 09-email-telegram]: register_defaults() uses local imports for EmailAdapter+TelegramAdapter — same pattern as WidgetAdapter to avoid circular import at module load
+- [Phase 09-email-telegram]: [Phase 09-04]: setWebhook guarded by if tg_token and tg_url — email-only and test deployments boot without Telegram env vars (T-09-15); transient error logs warning, never crashes startup
 
 ### Pending Todos
 
@@ -194,6 +197,6 @@ None currently. External prerequisites tracked above in Pending Todos.
 
 ## Session Continuity
 
-Last session: 2026-06-16T10:33:13.932Z
-Stopped at: Completed 09-03-PLAN.md — TelegramAdapter CHAN-09
+Last session: 2026-06-16T11:48:11.360Z
+Stopped at: Completed 09-04-PLAN.md — registry wiring + Telegram setWebhook (CHAN-07/09)
 Resume file: None
