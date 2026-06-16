@@ -1,46 +1,46 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.0
-milestone_name: milestone
-status: verifying
-stopped_at: "UAT smoke complet phases 2/5/6 + 5 bugs fixés (widget JSON/bulle user/localStorage, éval checkpointer/ragas API) — 166 tests verts, audit milestone rev 2. Reste : décision produit auto-send, puis /gsd-complete-milestone v1.0"
-last_updated: "2026-06-12T22:30:22.878Z"
-last_activity: 2026-06-12
+milestone: v2.0
+milestone_name: — Multi-canal, e-commerce, apprentissage & observabilité
+status: executing
+stopped_at: Completed 08-01-PLAN.md — TracerProvider + PIIScrubSpanProcessor + LiteLLM callback (OBS-01/OBS-02 verts, zéro egress prouvé)
+last_updated: "2026-06-16T00:17:06.337Z"
+last_activity: 2026-06-16
 progress:
   total_phases: 6
-  completed_phases: 5
-  total_plans: 23
-  completed_plans: 21
-  percent: 91
+  completed_phases: 1
+  total_plans: 8
+  completed_plans: 5
+  percent: 63
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-06-09)
+See: .planning/PROJECT.md (updated 2026-06-13)
 
 **Core value:** Agent résout les tickets de façon fiable et auditable — citation obligatoire, score confiance, éval au cœur. La confiance prime sur l'autonomie maximale.
-**Current focus:** Phase 06 — dashboard-eval
+**Current focus:** Phase 08 — observability-ci-gate
 
 ## Current Position
 
-Phase: 06
-Plan: Not started
-Status: Phase complete — ready for verification
-Last activity: 2026-06-12
+Phase: 08 (observability-ci-gate) — EXECUTING
+Plan: 2 of 4
+Status: Ready to execute
+Last activity: 2026-06-16
 
 Progress: [░░░░░░░░░░] 0%
 
 ## Performance Metrics
 
-**Velocity:**
+**Velocity (v1.0 reference):**
 
-- Total plans completed: 21
-- Average duration: —
-- Total execution time: 0 h
+- Total plans completed: 27
+- Average duration: ~20 min/plan
+- Total execution time: ~7 jours
 
-**By Phase:**
+**v1.0 By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
@@ -50,6 +50,18 @@ Progress: [░░░░░░░░░░] 0%
 | 04 | 3 | - | - |
 | 05 | 5 | - | - |
 | 06 | 3 | - | - |
+| 07 | 4 | - | - |
+
+**v2.0 By Phase:**
+
+| Phase | Plans | Total | Avg/Plan |
+|-------|-------|-------|----------|
+| 07 | TBD | - | - |
+| 08 | TBD | - | - |
+| 09 | TBD | - | - |
+| 10 | TBD | - | - |
+| 11 | TBD | - | - |
+| 12 | TBD | - | - |
 
 **Recent Trend:**
 
@@ -57,6 +69,7 @@ Progress: [░░░░░░░░░░] 0%
 - Trend: —
 
 *Updated after each plan completion*
+
 | Phase 03 P01 | 7m | 2 tasks | 14 files |
 | Phase 03 P02 | 12 | 2 tasks | 7 files |
 | Phase 03 P03 | 8 | 2 tasks | 4 files |
@@ -71,6 +84,11 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 06 P01 | 8 | 3 tasks | 4 files |
 | Phase 06 P02 | 10 | 3 tasks | 10 files |
 | Phase 06-dashboard-eval P03 | 5m | 4 tasks | 10 files |
+| Phase 07 P01 | 15 | 3 tasks | 7 files |
+| Phase 07 P03 | 22 | 2 tasks | 7 files |
+| Phase 07 P02 | 10 | 3 tasks | 5 files |
+| Phase 07 P04 | 20 | 3 tasks | 2 files |
+| Phase 08 P01 | 10 | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -80,7 +98,10 @@ Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
 
 - Stack verrouillé : FastAPI + LangGraph + pgvector + NeMo Guardrails + Arq+Redis + LiteLLM + React
-- Observabilité : Laminar+OTel (pas Langfuse en v0 — moins de services)
+- Observabilité v2.0 : Langfuse SDK-only (pas Server) — export OTel dual sur TracerProvider existant, zéro services supplémentaires dans docker compose
+- WhatsApp : Cloud API = défaut production ; WPPConnect = dev/demo uniquement derrière WHATSAPP_BACKEND env flag (ban 68% en 12 mois documenté)
+- Shopify : enrichissement dans retrieve_node (pas tool-calling node) — tool-calling déféré v3
+- Learning loop : flow staged obligatoire pending → gate DeepEval ≥0.85 → promote (jamais ré-indexation immédiate, OWASP LLM08:2025)
 - Licence : AGPL-3.0 cœur + /ee propriétaire
 - [Phase 03]: Appel Infinity /rerank direct (pas via LiteLLM) — évite hop réseau, Pattern 5 RESEARCH.md
 - [Phase 03]: pytest-httpx HTTPXMock pour stub Infinity /rerank en CI — pas de container Docker dans runner
@@ -116,14 +137,27 @@ Recent decisions affecting current work:
 - [Phase 06]: channel=eval hardcodé sur les Conversations d'éval — exclues du dashboard (Plan 01 filter)
 - [Phase 06-dashboard-eval]: DashboardView stub créé en Task 1 pour tsc clean entre tasks — Rule 3 auto-fix
 - [Phase 06-dashboard-eval]: InboxLayout wrappé dans DashboardLayout pour nav partagée sans duplication
+- [Phase 07]: WidgetAdapter pure DTO in Phase 7 — no async_session_factory import, no conftest NullPool extension needed
+- [Phase 07]: ChannelRegistry: module-level dict (not class) — consistent with v1.0 singleton pattern (settings, limiter)
+- [Phase 07]: Migration 0006 (not 0007) for channel_ids — sequential delivery order chains 0005→0006
+- [Phase 07]: get_or_create_conversation in src/channels/_db.py — keeps base.py DB-free (Protocol+dataclass only)
+- [Phase 07]: session.flush() before ChannelIdMapping insert — gets server-side gen_random_uuid() conv.id without committing
+- [Phase 07]: verify_webhook() as plain async function (not FastAPI Depends) — per-channel header/prefix variation suits explicit call better than Depends factory
+- [Phase 07]: Registry lookup before HMAC in channel_webhook (404 before 403) — unknown channel checked first, consistent with route spec
+- [Phase 07]: _widget_adapter singleton at module level in chat.py — pure DTO WidgetAdapter, async_session_factory kept at module level for conftest NullPool patch (CHAN-04 Plan 07-04)
+- [Phase 08]: _on_ending() dual hook (OTel SDK 1.40+) : PIIScrubSpanProcessor implémente _on_ending + on_end pour compatibilité SDK 1.34-1.42+ sans héritage module-level
+- [Phase 08]: Zéro egress LOCAL-ONLY : OTLPSpanExporter attaché uniquement si OTEL_EXPORTER_OTLP_ENDPOINT non vide — prouvé par test_local_export.py
+- [Phase 08]: Pas de langfuse v2.0 — LangfuseSpanProcessor différé v2.1 (OBS-05), LOCAL-ONLY décidé CONTEXT.md
 
 ### Pending Todos
 
-None yet.
+- Initier Meta Business phone number submission + rédiger 2 WhatsApp Message Templates dès le début de Phase 9 (délai externe 1-7j)
+- Confirmer private app vs public app Shopify pour SolidScale avant plan Phase 11
+- Vérifier statut maintenance basic-shopify-api avant Phase 11 (fallback : httpx direct)
 
 ### Blockers/Concerns
 
-None yet.
+None currently. External prerequisites tracked above in Pending Todos.
 
 ### Quick Tasks Completed
 
@@ -135,6 +169,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-06-12
-Stopped at: UAT smoke complet phases 2/5/6 + 5 bugs fixés (widget JSON/bulle user/localStorage, éval checkpointer/ragas API) — 166 tests verts, audit milestone rev 2. Reste : décision produit auto-send, puis /gsd-complete-milestone v1.0
+Last session: 2026-06-16T00:17:06.326Z
+Stopped at: Completed 08-01-PLAN.md — TracerProvider + PIIScrubSpanProcessor + LiteLLM callback (OBS-01/OBS-02 verts, zéro egress prouvé)
 Resume file: None
