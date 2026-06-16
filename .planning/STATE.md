@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Multi-canal, e-commerce, apprentissage & observabilité
 status: executing
-stopped_at: Completed 10-02-PLAN.md — SlackAdapter (CHAN-10)
-last_updated: "2026-06-16T13:02:09Z"
-last_activity: 2026-06-16 -- Phase 10 planning complete
+stopped_at: Completed 10-03-PLAN.md — WhatsAppAdapter + dual-backend factory (CHAN-11/12)
+last_updated: "2026-06-16T13:17:51.122Z"
+last_activity: 2026-06-16 -- Phase 10 Plan 02 complete (SlackAdapter CHAN-10)
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 16
-  completed_plans: 13
-  percent: 81
+  completed_plans: 15
+  percent: 94
 ---
 
 # Project State
@@ -100,6 +100,7 @@ Progress: [██░░░░░░░░] 25%
 | Phase 09-email-telegram P04 | 4343 | 3 tasks | 3 files |
 | Phase 10 P01 | 8 | 3 tasks | 5 files |
 | Phase 10 P02 | 25 | 2 tasks | 4 files |
+| Phase 10 P03 | 643 | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -185,6 +186,9 @@ Recent decisions affecting current work:
 - [Phase 10]: external_id="{channel_id}:{thread_ts}" compound key — encodes both parts needed for in-thread reply via chat_postMessage
 - [Phase 10]: X-Slack-Retry-Num → DroppedMessage before any parsing — cheap dedup without Redis (Pitfall 1)
 - [Phase 10]: bot_id events dropped in parse_message — prevents bot self-loop (T-10-10)
+- [Phase 10]: WhatsAppBackend Protocol + lazy-import factory — env-only backend switch, zero code change (CHAN-12)
+- [Phase 10]: DB-backed recipient store (EmailReplyRecipient keyed by msg id) for WhatsApp send_reply — same race-free pattern as email.py
+- [Phase 10]: wppconnect compose service gated by profiles:[wppconnect] — default stack never starts it; WARNING on WPPConnectBackend construction
 
 ### Pending Todos
 
@@ -206,6 +210,6 @@ None currently. External prerequisites tracked above in Pending Todos.
 
 ## Session Continuity
 
-Last session: 2026-06-16T13:02:09Z
-Stopped at: Completed 10-02-PLAN.md — SlackAdapter (CHAN-10)
+Last session: 2026-06-16T13:17:51.105Z
+Stopped at: Completed 10-03-PLAN.md — WhatsAppAdapter + dual-backend factory (CHAN-11/12)
 Resume file: None
