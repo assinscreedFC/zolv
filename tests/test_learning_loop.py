@@ -535,7 +535,7 @@ async def test_recalib_writes_threshold(db_session: AsyncSession) -> None:
     3. Avec zéro feedback dans la fenêtre, le job ne touche pas au threshold (Pitfall 3).
     """
     import sqlalchemy as _sa
-    from datetime import timedelta
+    from datetime import datetime, timedelta, timezone
 
     from sqlalchemy import update as sa_update
 

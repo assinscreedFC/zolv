@@ -8,6 +8,7 @@ import os
 import uuid
 from contextvars import ContextVar
 
+from arq import cron
 from arq.connections import RedisSettings
 from sqlalchemy.ext.asyncio import AsyncSession, async_scoped_session
 
@@ -186,10 +187,59 @@ async def channel_agent_job(
         )
 
 
+async def recalibrate_threshold_job(ctx: dict) -> None:
+    """Job Arq cron — recalibre le seuil auto-send par EWMA nightly (LEARN-03).
+
+    Calcule une EWMA (alpha=LEARN_EWMA_ALPHA) sur les confidences des réponses
+    auto-sent corrigées dans les LEARN_EWMA_WINDOW_DAYS derniers jours.
+    Écrit le résultat clamped [LEARN_THRESHOLD_MIN, LEARN_THRESHOLD_MAX] dans
+    system_config WHERE id=1 — rechargé à chaud sans redémarrage (LEARN-04).
+
+    Guard Pitfall 3 (T-12-11) : si la fenêtre est vide, ne touche pas au threshold.
+    Guard Pitfall 6 (T-12-12) : UPDATE uniquement, jamais INSERT.
+    PII (T-12-13) : seuls le count et le threshold final sont loggés, jamais les
+    confidences individuelles ni les données de correction.
+    """
+    from src.learning.recalibration import compute_ewma, ewma_to_threshold
+    from src.repos.feedback_repo import get_corrected_auto_send_confidences, write_threshold
+
+    session: AsyncSession = ScopedSession()
+    try:
+        vals = await get_corrected_auto_send_confidences(session)
+
+        if not vals:
+            # Pitfall 3 / T-12-11 — fenêtre vide : ne pas écraser un threshold sain
+            logger.warning(
+                "recalibrate_threshold_job — aucune donnée dans la fenêtre %d jours, threshold inchangé",
+                settings.LEARN_EWMA_WINDOW_DAYS,
+            )
+            return
+
+        ewma = compute_ewma(vals, settings.LEARN_EWMA_ALPHA)
+        new_threshold = ewma_to_threshold(ewma)
+
+        await write_threshold(session, new_threshold)
+        await session.commit()
+
+        # T-12-13 — log count + threshold uniquement, pas les confidences individuelles
+        logger.info(
+            "recalibrate_threshold_job — threshold recalibré count=%d ewma=%.4f new_threshold=%.4f",
+            len(vals),
+            ewma,
+            new_threshold,
+        )
+    except Exception:
+        await session.rollback()
+        raise
+
+
 class WorkerSettings:
     """WorkerSettings Arq — jobs d'ingestion + scoped session (D-07)."""
 
     functions = [ping, ingest_upload_job, ingest_crawl_job, llm_judge_job, channel_agent_job, gate_correction_job]
+    # Pitfall 4 : cron_jobs est un attribut SÉPARÉ de functions.
+    # recalibrate_threshold_job n'est pas enqueued manuellement — déclenché automatiquement.
+    cron_jobs = [cron(recalibrate_threshold_job, hour=3, minute=0)]
     on_job_start = on_job_start
     on_job_end = on_job_end
     redis_settings = RedisSettings.from_dsn(str(settings.REDIS_URL))
