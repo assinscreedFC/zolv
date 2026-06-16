@@ -36,6 +36,8 @@ dependencies = [
     "slowapi==0.1.9",
     "aiosmtplib==5.1.1",
     "aiogram==3.26.0",
+    # Channels Phase 10 — Slack (CHAN-10)
+    "slack_sdk==3.42.0",
 ]
 
 [dependency-groups]

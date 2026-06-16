@@ -5,6 +5,7 @@ Session DB propre par job via async_scoped_session + on_job_start/on_job_end
 """
 import logging
 import os
+import uuid
 from contextvars import ContextVar
 
 from arq.connections import RedisSettings
@@ -90,10 +91,59 @@ async def ingest_crawl_job(
         raise
 
 
+def _build_async_adapter(channel: str):
+    """Build the adapter for an async channel directly (worker has no registry).
+
+    The Arq worker process does not run main.py's lifespan → register_defaults()
+    never runs → registry is empty here (Pitfall 7, 10-RESEARCH.md). Construct the
+    adapter from a local import keyed by channel name.
+    """
+    if channel == "slack":
+        from src.channels.slack import SlackAdapter
+
+        return SlackAdapter()
+    if channel == "whatsapp":
+        from src.channels.whatsapp import WhatsAppAdapter
+
+        return WhatsAppAdapter()
+    return None
+
+
+async def channel_agent_job(
+    ctx: dict,
+    channel: str,
+    external_id: str,
+    conversation_id: str,
+    text: str,
+) -> None:
+    """Arq job — run agent + post reply for async channels (Slack, WhatsApp).
+
+    Runs in the worker process: builds the adapter directly (NOT via registry).
+    PII (external_id, text) never logged (T-7-09).
+    """
+    from src.agent.runner import run_agent
+
+    session = ScopedSession()
+    try:
+        result = await run_agent(text, uuid.UUID(conversation_id), session)
+        await session.commit()
+    except Exception:
+        await session.rollback()
+        raise
+
+    adapter = _build_async_adapter(channel)
+    if adapter is not None:
+        await adapter.send_reply(
+            external_id,
+            result.get("draft") or "",
+            result.get("citations") or [],
+        )
+
+
 class WorkerSettings:
     """WorkerSettings Arq — jobs d'ingestion + scoped session (D-07)."""
 
-    functions = [ping, ingest_upload_job, ingest_crawl_job, llm_judge_job]
+    functions = [ping, ingest_upload_job, ingest_crawl_job, llm_judge_job, channel_agent_job]
     on_job_start = on_job_start
     on_job_end = on_job_end
     redis_settings = RedisSettings.from_dsn(str(settings.REDIS_URL))
