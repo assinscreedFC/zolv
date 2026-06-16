@@ -19,6 +19,7 @@ import pytest
 import src.routers.channels as channels_mod
 from src.channels import registry as _registry
 from src.channels.base import NormalizedMessage
+from src.channels.slack import SlackChallenge
 
 
 # ---------------------------------------------------------------------------
@@ -202,3 +203,52 @@ async def test_get_challenge_route_404_when_adapter_lacks_verify_challenge(
     assert resp.status_code == 404, (
         f"Expected 404 for channel without verify_challenge, got: {resp.status_code}"
     )
+
+
+# ---------------------------------------------------------------------------
+# Test 5: url_verification short-circuit — SlackChallenge never enqueued
+# ---------------------------------------------------------------------------
+
+
+class _FakeSlackAdapterWithChallenge:
+    """Fake Slack adapter whose parse_message raises SlackChallenge."""
+
+    async def verify_request(self, request: Any) -> bool:
+        return True
+
+    async def parse_message(self, request: Any) -> NormalizedMessage:
+        raise SlackChallenge("xyz-challenge-token")
+
+    async def send_reply(self, external_id: str, text: str, citations: list[dict]) -> None:
+        return None
+
+
+@pytest.mark.asyncio
+async def test_slack_url_verification_returns_challenge_synchronously(
+    async_client,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """POST /channels/slack/webhook with url_verification → {"challenge": ...} synchronously.
+
+    The router must catch SlackChallenge BEFORE the async-enqueue branch and return
+    {"challenge": exc.challenge} immediately. The Arq pool must NOT be called.
+    """
+    monkeypatch.setitem(_registry._registry, "slack", _FakeSlackAdapterWithChallenge())
+
+    # Pool must NOT be called for url_verification
+    mock_pool = MagicMock()
+    mock_pool.enqueue_job = AsyncMock(return_value=None)
+    monkeypatch.setattr(channels_mod, "_get_or_create_pool", AsyncMock(return_value=mock_pool))
+
+    resp = await async_client.post(
+        "/channels/slack/webhook",
+        content=b'{"type":"url_verification","challenge":"xyz-challenge-token"}',
+        headers={"Content-Type": "application/json"},
+    )
+
+    assert resp.status_code == 200
+    assert resp.json() == {"challenge": "xyz-challenge-token"}, (
+        f"Expected challenge response, got: {resp.json()}"
+    )
+    # Pool enqueue must NOT have been called — url_verification is synchronous only
+    mock_pool.enqueue_job.assert_not_awaited()

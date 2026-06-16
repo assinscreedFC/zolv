@@ -25,6 +25,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from src.agent.runner import run_agent
 from src.channels import registry as _registry
 from src.channels.base import DroppedMessage
+from src.channels.slack import SlackChallenge
 from src.config import settings
 from src.db import async_session_factory
 
@@ -82,6 +83,9 @@ async def channel_webhook(name: str, request: Request) -> JSONResponse:
     #    Retourner 200 jamais 4xx : les providers retraient sur non-200 → loop storm (Pitfall 4)
     try:
         msg = await adapter.parse_message(request)
+    except SlackChallenge as exc:
+        # url_verification handshake — return challenge synchronously, NEVER enqueue (Pitfall 2)
+        return JSONResponse({"challenge": exc.challenge})
     except DroppedMessage:
         logger.info("inbound dropped (loop prevention) channel=%s", name)
         return JSONResponse({"status": "dropped"})
