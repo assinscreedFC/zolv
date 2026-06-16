@@ -30,10 +30,12 @@ async def test_sampler_enqueues_below_threshold(monkeypatch: pytest.MonkeyPatch)
         async def enqueue_job(self, fn_name: str, *args, **kwargs) -> None:  # noqa: D102
             enqueued.append((fn_name, args, kwargs))
 
-    monkeypatch.setattr(
-        "src.eval.llm_judge._get_or_create_pool",
-        lambda: _FakePool(),  # coroutine non nécessaire — on corrigera si besoin
-    )
+    _pool_instance = _FakePool()
+
+    async def _fake_get_pool() -> _FakePool:
+        return _pool_instance
+
+    monkeypatch.setattr("src.eval.llm_judge._get_or_create_pool", _fake_get_pool)
 
     # Import doit réussir (module existe)
     from src.eval.llm_judge import maybe_enqueue_judge
@@ -60,10 +62,10 @@ async def test_sampler_skips_above_threshold(monkeypatch: pytest.MonkeyPatch) ->
         async def enqueue_job(self, fn_name: str, *args, **kwargs) -> None:  # noqa: D102
             enqueued.append((fn_name, args, kwargs))
 
-    monkeypatch.setattr(
-        "src.eval.llm_judge._get_or_create_pool",
-        lambda: _FakePool(),
-    )
+    async def _fake_get_pool() -> _FakePool:
+        return _FakePool()
+
+    monkeypatch.setattr("src.eval.llm_judge._get_or_create_pool", _fake_get_pool)
 
     from src.eval.llm_judge import maybe_enqueue_judge
 
