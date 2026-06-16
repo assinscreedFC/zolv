@@ -15,6 +15,7 @@ import functools
 from typing import TYPE_CHECKING
 
 from langgraph.graph import END, START, StateGraph
+from opentelemetry import trace as _otel_trace
 
 import src.agent.nodes.classify as _classify_mod
 import src.agent.nodes.decide as _decide_mod
@@ -26,6 +27,10 @@ from src.agent.state import AgentState
 if TYPE_CHECKING:
     from langgraph.graph.state import CompiledStateGraph
     from sqlalchemy.ext.asyncio import AsyncSession
+
+# Tracer module-level — retourne un no-op tracer si aucun provider configuré
+# (import sûr sans le groupe [obs], OBS-01)
+_tracer = _otel_trace.get_tracer("zolv.agent")
 
 
 def route_after_classify(state: AgentState) -> str:
@@ -58,46 +63,62 @@ def build_graph(
     builder = StateGraph(AgentState)
 
     # classify — pas de session nécessaire
-    # Wrapper pour que les patches pytest sur src.agent.nodes.classify.classify_node
-    # soient respectés (le wrapper appelle le module-attribute au moment de l'invocation).
+    # Wrapper instrumenté : span OTel + patchabilité pytest (module-attribute au moment invocation).
     async def _classify_wrapper(state: AgentState) -> dict:
-        return await _classify_mod.classify_node(state)
+        with _tracer.start_as_current_span("classify") as span:
+            span.set_attribute("node.name", "classify")
+            result = await _classify_mod.classify_node(state)
+            if isinstance(result, dict) and result.get("intent"):
+                span.set_attribute("agent.intent", result["intent"])
+            return result
 
     builder.add_node("classify", _classify_wrapper)
 
-    # retrieve — session injectée via partial (ou wrapper transparent si None)
+    # retrieve — session injectée via wrapper instrumenté (ou wrapper transparent si None)
     if session is not None:
-        builder.add_node(
-            "retrieve",
-            functools.partial(_retrieve_mod.retrieve_node, session=session),
-        )
+        async def _retrieve_wrapper_s(state: AgentState) -> dict:
+            with _tracer.start_as_current_span("retrieve") as span:
+                span.set_attribute("node.name", "retrieve")
+                return await _retrieve_mod.retrieve_node(state, session=session)
+
+        builder.add_node("retrieve", _retrieve_wrapper_s)
     else:
         async def _retrieve_wrapper(state: AgentState) -> dict:
-            return await _retrieve_mod.retrieve_node(state)
+            with _tracer.start_as_current_span("retrieve") as span:
+                span.set_attribute("node.name", "retrieve")
+                return await _retrieve_mod.retrieve_node(state)
 
         builder.add_node("retrieve", _retrieve_wrapper)
 
     # draft — pas de session nécessaire
     async def _draft_wrapper(state: AgentState) -> dict:
-        return await _draft_mod.draft_node(state)
+        with _tracer.start_as_current_span("draft") as span:
+            span.set_attribute("node.name", "draft")
+            return await _draft_mod.draft_node(state)
 
     builder.add_node("draft", _draft_wrapper)
 
     # guardrail — pas de session nécessaire
     async def _guardrail_wrapper(state: AgentState) -> dict:
-        return await _guardrail_mod.guardrail_node(state)
+        with _tracer.start_as_current_span("guardrail") as span:
+            span.set_attribute("node.name", "guardrail")
+            return await _guardrail_mod.guardrail_node(state)
 
     builder.add_node("guardrail", _guardrail_wrapper)
 
-    # decide — session injectée via partial (ou wrapper transparent si None)
+    # decide — session injectée via wrapper instrumenté (ou wrapper transparent si None)
     if session is not None:
-        builder.add_node(
-            "decide",
-            functools.partial(_decide_mod.decide_node, session=session),
-        )
+        async def _decide_wrapper_s(state: AgentState) -> dict:
+            with _tracer.start_as_current_span("decide") as span:
+                span.set_attribute("node.name", "decide")
+                return await _decide_mod.decide_node(state, session=session)
+
+        builder.add_node("decide", _decide_wrapper_s)
     else:
         async def _decide_wrapper(state: AgentState) -> dict:
-            return await _decide_mod.decide_node(state)
+            with _tracer.start_as_current_span("decide") as span:
+                span.set_attribute("node.name", "decide")
+                return await _decide_mod.decide_node(state)
 
         builder.add_node("decide", _decide_wrapper)
 

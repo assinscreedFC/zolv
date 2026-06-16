@@ -9,6 +9,7 @@ from slowapi.errors import RateLimitExceeded
 
 from src.agent.checkpointer import close_checkpointer, init_checkpointer
 from src.channels import registry as channel_registry
+from src.observability import setup_tracing, shutdown_tracing
 from src.config import settings
 from src.rate_limit import limiter
 from src.routers import admin_agent, admin_dashboard, admin_inbox, admin_ingest, chat, health
@@ -21,7 +22,9 @@ async def lifespan(app: FastAPI):
     """Lifespan FastAPI — initialise et ferme le checkpointer psycopg (AGENT-04)."""
     await init_checkpointer()
     channel_registry.register_defaults()  # CHAN-04/CHAN-05 — enregistre WidgetAdapter
+    app.state.otel_provider = setup_tracing()  # OBS-01 — spans par nœud + callback LiteLLM
     yield
+    shutdown_tracing(getattr(app.state, "otel_provider", None))
     await close_checkpointer()
 
 

@@ -15,20 +15,22 @@ opentelemetry = pytest.importorskip(
     reason="opentelemetry-sdk non installé — installer le groupe [obs]",
 )
 
-from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 
-@pytest.fixture(autouse=True)
-def reset_tracer_provider():
-    """Réinitialise le TracerProvider global après chaque test pour éviter la pollution."""
-    from opentelemetry.sdk.trace import TracerProvider as _TP
-    provider_before = trace.get_tracer_provider()
-    yield
-    # Restaurer le provider précédent (peut être NoOpTracerProvider ou un autre test provider)
-    trace.set_tracer_provider(provider_before)
+def _make_tracer_with_exporter():
+    """Crée un TracerProvider isolé avec InMemorySpanExporter.
+
+    Contourne la restriction OTel 'set_tracer_provider une seule fois par process'
+    en utilisant directement provider.get_tracer() plutôt que le provider global.
+    """
+    exporter = InMemorySpanExporter()
+    provider = TracerProvider()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    tracer = provider.get_tracer("zolv.agent")
+    return tracer, exporter
 
 
 @pytest.mark.asyncio
@@ -36,16 +38,12 @@ async def test_classify_span_emitted(monkeypatch) -> None:
     """Un span 'classify' avec node.name='classify' est émis par le wrapper de nœud."""
     from langgraph.checkpoint.memory import MemorySaver
 
-    # Installer un TracerProvider avec InMemorySpanExporter
-    exporter = InMemorySpanExporter()
-    provider = TracerProvider()
-    provider.add_span_processor(SimpleSpanProcessor(exporter))
-    trace.set_tracer_provider(provider)
+    # Tracer isolé — évite la restriction 'set_tracer_provider une seule fois par process'
+    tracer, exporter = _make_tracer_with_exporter()
 
-    # Forcer le rechargement du tracer dans graph.py pour qu'il pointe vers notre provider
+    # Injecter le tracer isolé directement dans graph_mod._tracer
     import src.agent.graph as graph_mod
-    from opentelemetry import trace as otel_trace
-    monkeypatch.setattr(graph_mod, "_tracer", otel_trace.get_tracer("zolv.agent"))
+    monkeypatch.setattr(graph_mod, "_tracer", tracer)
 
     # Monkeypatcher classify_node — retourne smalltalk pour court-circuiter retrieve/draft/guardrail
     import src.agent.nodes.classify as classify_mod
@@ -59,7 +57,7 @@ async def test_classify_span_emitted(monkeypatch) -> None:
         return {"decision": "escalate", "draft": "bonjour!"}
     monkeypatch.setattr(decide_mod, "decide_node", _fake_decide)
 
-    # Construire le graphe avec MemorySaver (LangGraph peut exiger checkpointer non-None)
+    # Construire le graphe avec MemorySaver
     checkpointer = MemorySaver()
     graph = graph_mod.build_graph(checkpointer=checkpointer, session=None)
 
@@ -95,14 +93,10 @@ async def test_all_five_nodes_named(monkeypatch) -> None:
     """
     from langgraph.checkpoint.memory import MemorySaver
 
-    exporter = InMemorySpanExporter()
-    provider = TracerProvider()
-    provider.add_span_processor(SimpleSpanProcessor(exporter))
-    trace.set_tracer_provider(provider)
+    tracer, exporter = _make_tracer_with_exporter()
 
     import src.agent.graph as graph_mod
-    from opentelemetry import trace as otel_trace
-    monkeypatch.setattr(graph_mod, "_tracer", otel_trace.get_tracer("zolv.agent"))
+    monkeypatch.setattr(graph_mod, "_tracer", tracer)
 
     # Stubs pour tous les nœuds
     import src.agent.nodes.classify as classify_mod
@@ -160,13 +154,6 @@ async def test_all_five_nodes_named(monkeypatch) -> None:
 
 def test_graph_import_without_obs() -> None:
     """import src.agent.graph réussit sans TracerProvider configuré (no-op tracer)."""
-    import importlib
-    import sys
-
-    # S'assurer que le module est importable (peut déjà être importé — pas de rechargement)
-    assert "src.agent.graph" in sys.modules or True  # Import déjà testé au module level
-
-    # Importer directement — ne doit pas lever d'exception
     import src.agent.graph  # noqa: F401 — test d'import seulement
 
     # Vérifier que _tracer est présent (no-op si aucun provider)
