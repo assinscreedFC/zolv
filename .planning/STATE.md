@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Multi-canal, e-commerce, apprentissage & observabilité
 status: executing
-stopped_at: Completed 10-01-PLAN.md — async-dispatch foundation (CHAN-10/11)
-last_updated: "2026-06-16T12:49:14.911Z"
+stopped_at: Completed 10-02-PLAN.md — SlackAdapter (CHAN-10)
+last_updated: "2026-06-16T13:02:09Z"
 last_activity: 2026-06-16 -- Phase 10 planning complete
 progress:
   total_phases: 6
@@ -26,9 +26,9 @@ See: .planning/PROJECT.md (updated 2026-06-13)
 ## Current Position
 
 Phase: 10
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-06-16 -- Phase 10 planning complete
+Plan: 02 (complete)
+Status: Executing — Plan 03 next
+Last activity: 2026-06-16 -- Phase 10 Plan 02 complete (SlackAdapter CHAN-10)
 
 Progress: [██░░░░░░░░] 25%
 
@@ -99,6 +99,7 @@ Progress: [██░░░░░░░░] 25%
 | Phase 09 P03 | 451 | 3 tasks | 4 files |
 | Phase 09-email-telegram P04 | 4343 | 3 tasks | 3 files |
 | Phase 10 P01 | 8 | 3 tasks | 5 files |
+| Phase 10 P02 | 25 | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -180,6 +181,10 @@ Recent decisions affecting current work:
 - [Phase 09-email-telegram]: [Phase 09-04]: setWebhook guarded by if tg_token and tg_url — email-only and test deployments boot without Telegram env vars (T-09-15); transient error logs warning, never crashes startup
 - [Phase 10]: _build_async_adapter direct imports (not registry.get) — worker process registry always empty (Pitfall 7)
 - [Phase 10]: ASYNC_CHANNELS frozenset in router — explicit name set, not duck-typed is_async attribute
+- [Phase 10]: SlackChallenge exception raised by parse_message; router catches it before enqueue branch, returns {challenge} synchronously (Pitfall 2)
+- [Phase 10]: external_id="{channel_id}:{thread_ts}" compound key — encodes both parts needed for in-thread reply via chat_postMessage
+- [Phase 10]: X-Slack-Retry-Num → DroppedMessage before any parsing — cheap dedup without Redis (Pitfall 1)
+- [Phase 10]: bot_id events dropped in parse_message — prevents bot self-loop (T-10-10)
 
 ### Pending Todos
 
@@ -201,6 +206,6 @@ None currently. External prerequisites tracked above in Pending Todos.
 
 ## Session Continuity
 
-Last session: 2026-06-16T12:49:14.900Z
-Stopped at: Completed 10-01-PLAN.md — async-dispatch foundation (CHAN-10/11)
+Last session: 2026-06-16T13:02:09Z
+Stopped at: Completed 10-02-PLAN.md — SlackAdapter (CHAN-10)
 Resume file: None
