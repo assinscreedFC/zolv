@@ -137,6 +137,25 @@ services:
       retries: 5
       start_period: 30s  # LiteLLM prend 10-20s à démarrer (Pitfall 6)
 
+  # --- WhatsApp WPPConnect sidecar (dev/demo ONLY — high Meta ban risk ~68%/12 months) ---
+  # Start with: docker compose --profile wppconnect up
+  # NOT included in default stack — gated behind the 'wppconnect' profile.
+  # Production MUST use the default cloudapi backend (WHATSAPP_BACKEND=cloudapi).
+  # Set WHATSAPP_BACKEND=wppconnect in .env to activate this backend.
+  wppconnect:
+    image: wppconnect/wppconnect-server:latest
+    profiles:
+      - wppconnect
+    environment:
+      # WPPConnect session name — matches WPPCONNECT_SESSION in .env
+      SESSION: ${WPPCONNECT_SESSION:-zolv}
+      # Secret token for REST API auth — matches WPPCONNECT_TOKEN in .env
+      SECRETKEY: ${WPPCONNECT_TOKEN}
+    ports:
+      - "21465:21465"
+    # Joins default network (same as api/worker) for internal REST calls
+    # (no external port exposure is needed in production — remove ports: above)
+
 volumes:
   postgres_data: {}
   uploads_tmp: {}
