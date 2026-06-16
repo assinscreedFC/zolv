@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Multi-canal, e-commerce, apprentissage & observabilité
 status: executing
-stopped_at: Completed 11-01-PLAN.md — Shopify connector module + config (SHOP-01..04)
-last_updated: "2026-06-16T18:30:55.703Z"
+stopped_at: Completed 11-02-PLAN.md — retrieve_node enrichment hook (SHOP-01/03/04)
+last_updated: "2026-06-16T18:48:14.428Z"
 last_activity: 2026-06-16 -- Phase 11 planning complete
 progress:
   total_phases: 6
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 18
-  completed_plans: 17
-  percent: 94
+  completed_plans: 18
+  percent: 100
 ---
 
 # Project State
@@ -197,6 +197,8 @@ Recent decisions affecting current work:
 - [Phase 11]: Combined name+email GraphQL variable filter — anti-IDOR + anti-injection, no interpolation into query document
 - [Phase 11]: score=3.0 logit for Shopify enrichment passage — sigmoid(3.0)=0.952 > RELEVANCE_FLOOR=0.30, beats guardrail floor
 - [Phase 11]: Shopify enrichment as plain dict appended after RAG loop — skips UUID conversion path (Pitfall 5 RESEARCH)
+- [Phase 11]: Enrichment passage PREPENDED not appended in retrieve_node — guardrail_node reads passages[0].score; append would put Shopify data below low-relevance RAG passages
+- [Phase 11]: try/except in retrieve_node wraps full enrichment block (fetch + prepend) as defense-in-depth — SHOP-04
 
 ### Pending Todos
 
@@ -218,6 +220,6 @@ None currently. External prerequisites tracked above in Pending Todos.
 
 ## Session Continuity
 
-Last session: 2026-06-16T18:30:55.689Z
-Stopped at: Completed 11-01-PLAN.md — Shopify connector module + config (SHOP-01..04)
+Last session: 2026-06-16T18:48:08.379Z
+Stopped at: Completed 11-02-PLAN.md — retrieve_node enrichment hook (SHOP-01/03/04)
 Resume file: None
