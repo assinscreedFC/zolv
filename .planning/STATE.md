@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Multi-canal, e-commerce, apprentissage & observabilité
 status: executing
-stopped_at: Completed 09-02-PLAN.md — EmailAdapter CHAN-07/08
-last_updated: "2026-06-16T10:22:46.965Z"
+stopped_at: Completed 09-03-PLAN.md — TelegramAdapter CHAN-09
+last_updated: "2026-06-16T10:33:13.951Z"
 last_activity: 2026-06-16
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 12
-  completed_plans: 10
-  percent: 83
+  completed_plans: 11
+  percent: 92
 ---
 
 # Project State
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-06-13)
 ## Current Position
 
 Phase: 9
-Plan: 2 of 4 complete
+Plan: 3 of 4 complete
 Status: Ready to execute
 Last activity: 2026-06-16
 
@@ -95,6 +95,7 @@ Progress: [██░░░░░░░░] 25%
 | Phase 08 P04 | 47 | 3 tasks | 6 files |
 | Phase 09 P01 | 17 | 2 tasks | 5 files |
 | Phase 09 P02 | 30 | 4 tasks | 9 files |
+| Phase 09 P03 | 451 | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -168,6 +169,10 @@ Recent decisions affecting current work:
 - [Phase 09]: Mailgun timestamp+token HMAC: verify_request implements its own HMAC-SHA256 over f'{timestamp}{token}' — verify_webhook() incompatible, NOT reused
 - [Phase 09]: Thread anchor = In-Reply-To if present else Message-ID — single deterministic key for channel_ids, recipient store, and outbound threading headers (CHAN-07)
 - [Phase 09]: DB-backed recipient store (EmailReplyRecipient table) instead of in-process dict — race-free under concurrent inbound emails (T-09-10)
+- [Phase 09]: [Phase 09-03]: Lazy Bot construction (property) — import safe without TELEGRAM_BOT_TOKEN at module load
+- [Phase 09]: [Phase 09-03]: Update.model_validate context={bot:self.bot} mandatory — aiogram v3 Pitfall 2, TypeError without it
+- [Phase 09]: [Phase 09-03]: DroppedMessage on no message/edited_message or no text — non-text Telegram updates silently accepted, no retry storm
+- [Phase 09]: [Phase 09-03]: aiogram==3.26.0 pinned in pyproject.toml (was installed but undeclared)
 
 ### Pending Todos
 
@@ -189,6 +194,6 @@ None currently. External prerequisites tracked above in Pending Todos.
 
 ## Session Continuity
 
-Last session: 2026-06-16T10:22:46.953Z
-Stopped at: Completed 09-02-PLAN.md — EmailAdapter CHAN-07/08
+Last session: 2026-06-16T10:33:13.932Z
+Stopped at: Completed 09-03-PLAN.md — TelegramAdapter CHAN-09
 Resume file: None

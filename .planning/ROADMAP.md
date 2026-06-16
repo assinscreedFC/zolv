@@ -77,7 +77,7 @@ Plans:
 Plans:
 - [x] 09-01-PLAN.md — Refactor router to adapter-driven verify_request + full agent chain + drop sentinel (CHAN-05 regression)
 - [x] 09-02-PLAN.md — EmailAdapter: Mailgun HMAC + loop prevention (CHAN-08) + In-Reply-To/References threading via aiosmtplib (CHAN-07)
-- [ ] 09-03-PLAN.md — TelegramAdapter: secret-token auth + aiogram Update parse + reply to same chat (CHAN-09)
+- [x] 09-03-PLAN.md — TelegramAdapter: secret-token auth + aiogram Update parse + reply to same chat (CHAN-09)
 - [ ] 09-04-PLAN.md — Wire register_defaults (email+telegram) + lifespan setWebhook + full-suite regression gate (CHAN-07, CHAN-09)
 **Note**: Initiate Meta Business phone number submission and WhatsApp Message Template drafting at Phase 9 start (external 1-7 day approval window needed before Phase 10).
 
@@ -160,7 +160,7 @@ Plans:
 | 6. Dashboard + éval | v1.0 | 3/3 | Complete | 2026-06-11 |
 | 7. ChannelAdapter Foundation | v2.0 | 4/4 | Complete   | 2026-06-13 |
 | 8. Observability + CI Gate | v2.0 | 4/4 | Complete   | 2026-06-16 |
-| 9. Email + Telegram | v2.0 | 2/4 | In Progress|  |
+| 9. Email + Telegram | v2.0 | 3/4 | In Progress|  |
 | 10. Slack + WhatsApp | v2.0 | 0/? | Not started | - |
 | 11. Shopify Connector | v2.0 | 0/? | Not started | - |
 | 12. Learning Loop | v2.0 | 0/? | Not started | - |
