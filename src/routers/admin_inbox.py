@@ -11,6 +11,7 @@ Sécurité :
 """
 from __future__ import annotations
 
+import logging
 import uuid as _uuid_mod
 from uuid import UUID
 
@@ -19,10 +20,14 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
+from src.channels import registry as channel_registry
+from src.channels._db import get_conversation_origin
 from src.db import async_session_factory
 from src.models.conversation import Conversation
 from src.models.message import Message
 from src.routers.admin_auth import require_admin_key
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/admin",
@@ -134,5 +139,21 @@ async def send_reply(conversation_id: UUID, body: ReplyRequest) -> dict:
         )
 
         await session.commit()
+
+    # CHAN-13 — deliver the human reply on the customer's origin channel.
+    # Non-fatal: the reply is already persisted; channel failure must not 500 the inbox.
+    async with async_session_factory() as session:
+        origin = await get_conversation_origin(session, conversation_id)
+    if origin is not None:
+        channel_name, ext_id = origin
+        adapter = channel_registry.get(channel_name)
+        if adapter is not None:
+            try:
+                await adapter.send_reply(ext_id, body.content, [])
+            except Exception:
+                # PII (content, ext_id) never logged (T-05-17 / T-10-19)
+                logger.warning("escalation dispatch failed channel=%s", channel_name)
+    else:
+        logger.info("no channel origin for conversation — escalation dispatch skipped")
 
     return {"status": "resolved"}

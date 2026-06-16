@@ -38,8 +38,9 @@ def register_defaults() -> None:
     """Enregistrer les adaptateurs intégrés (appelé depuis main.py lifespan).
 
     Import local pour éviter l'import circulaire au chargement du module.
-    Phase 9 : email (CHAN-07) + telegram (CHAN-09) ajoutés.
-    Les Phases 10-11 ajouteront ici slack/whatsapp/shopify.
+    Phase 9  : email (CHAN-07) + telegram (CHAN-09) ajoutés.
+    Phase 10 : slack (CHAN-10) + whatsapp (CHAN-11) ajoutés — escalation routing CHAN-13.
+    Les Phases 11+ ajouteront ici shopify et autres.
     """
     from src.channels.widget import WidgetAdapter
 
@@ -52,3 +53,11 @@ def register_defaults() -> None:
     from src.channels.telegram import TelegramAdapter
 
     register("telegram", TelegramAdapter())
+
+    from src.channels.slack import SlackAdapter
+
+    register("slack", SlackAdapter())
+
+    from src.channels.whatsapp import WhatsAppAdapter
+
+    register("whatsapp", WhatsAppAdapter())

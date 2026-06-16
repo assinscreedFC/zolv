@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import uuid
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models.channel_id import ChannelIdMapping
@@ -96,3 +97,29 @@ async def get_reply_recipient(
     """
     row = await session.get(EmailReplyRecipient, anchor)
     return row.recipient if row else None
+
+
+async def get_conversation_origin(
+    session: AsyncSession, conversation_id: uuid.UUID
+) -> tuple[str, str] | None:
+    """Reverse lookup conversation_id → (channel, external_id) for escalation routing (CHAN-13).
+
+    Returns the first mapping (conversations are single-channel in v2.0), or None for
+    conversations without a channel_ids row (widget / admin-created). PII (external_id) never logged.
+
+    Args:
+        session: Session SQLAlchemy async.
+        conversation_id: UUID de la conversation à retrouver.
+
+    Returns:
+        Tuple (channel, external_id) si un mapping existe, None sinon.
+    """
+    result = await session.execute(
+        select(ChannelIdMapping)
+        .where(ChannelIdMapping.conversation_id == conversation_id)
+        .limit(1)
+    )
+    row = result.scalar_one_or_none()
+    if row is None:
+        return None
+    return (row.channel, row.external_id)
