@@ -10,12 +10,9 @@ Security:
 """
 from __future__ import annotations
 
-import logging
 import os
 
 import httpx
-
-logger = logging.getLogger(__name__)
 
 _GRAPH_API_VERSION = "v19.0"
 _GRAPH_API_BASE = f"https://graph.facebook.com/{_GRAPH_API_VERSION}"

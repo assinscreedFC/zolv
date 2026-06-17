@@ -9,6 +9,7 @@ Le champ `score` (logit brut) est conservé pour GUARD-03 compute_confidence.
 """
 from __future__ import annotations
 
+import asyncio
 import dataclasses
 import logging
 
@@ -33,6 +34,17 @@ async def retrieve_node(state: AgentState, session: AsyncSession) -> dict:
         dict partiel {"passages": list[dict]} — passages JSON-sérialisables.
     """
     safe_stream_writer()({"type": "status", "step": "retrieve", "label": "Recherche dans la base de connaissance…"})
+
+    # Enrichissement Shopify (Phase 11 — SHOP-01/02). Uniquement pour les intents
+    # commande/retour. Lancé en parallèle du RAG (I/O indépendantes) pour éviter
+    # d'ajouter SHOPIFY_TIMEOUT en série sur le hot path commande/retour.
+    intent = state.get("intent")
+    shopify_task = (
+        asyncio.ensure_future(fetch_order_facts(state["message"]))
+        if intent in ("order_status", "return")
+        else None
+    )
+
     passages_raw = await rag_retrieve(
         session=session,
         query=state["message"],
@@ -49,17 +61,15 @@ async def retrieve_node(state: AgentState, session: AsyncSession) -> dict:
         d["id"] = f"{d['document_id']}:{d['chunk_index']}"
         passages_dicts.append(d)
 
-    # Enrichissement Shopify (Phase 11 — SHOP-01/02). Uniquement pour les intents
-    # commande/retour. fetch_order_facts ne lève jamais et renvoie None sur échec
-    # (timeout, identifiants manquants, connecteur désactivé) → fallback RAG (SHOP-04).
+    # fetch_order_facts ne lève jamais et renvoie None sur échec (timeout, identifiants
+    # manquants, connecteur désactivé) → fallback RAG (SHOP-04).
     # Le passage est PRÉFIXÉ (pas appended) pour rester passages[0] (score 3.0 →
     # sigmoid 0.952 > RELEVANCE_FLOOR) et être cité par draft_node (Pitfall 4).
     # Aucune PII n'entre dans state : build_enrichment_passage ne contient que des
     # champs non-PII (SHOP-03). Le retour reste {"passages": ...} uniquement.
-    intent = state.get("intent")
-    if intent in ("order_status", "return"):
+    if shopify_task is not None:
         try:
-            facts = await fetch_order_facts(state["message"])
+            facts = await shopify_task
             if facts is not None:
                 passages_dicts = [build_enrichment_passage(facts)] + passages_dicts
         except Exception:

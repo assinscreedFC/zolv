@@ -155,6 +155,9 @@ async def send_reply(conversation_id: UUID, body: ReplyRequest) -> dict:
             )
             feedback_log_id = str(feedback_log.id)
 
+        # CHAN-13 — origin channel lu dans la même session (avant commit, read pur).
+        origin = await get_conversation_origin(session, conversation_id)
+
         await session.commit()
 
     # Enqueue gate job AFTER commit so the row is visible to the worker (LEARN-02).
@@ -170,8 +173,6 @@ async def send_reply(conversation_id: UUID, body: ReplyRequest) -> dict:
 
     # CHAN-13 — deliver the human reply on the customer's origin channel.
     # Non-fatal: the reply is already persisted; channel failure must not 500 the inbox.
-    async with async_session_factory() as session:
-        origin = await get_conversation_origin(session, conversation_id)
     if origin is not None:
         channel_name, ext_id = origin
         adapter = channel_registry.get(channel_name)

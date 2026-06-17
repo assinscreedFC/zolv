@@ -59,11 +59,15 @@ class ChannelAdapter(Protocol):
         """
         ...
 
-    async def parse_message(self, request: Any) -> NormalizedMessage:
+    async def parse_message(
+        self, request: Any, session: Any = None
+    ) -> NormalizedMessage:
         """Parser la requête brute en NormalizedMessage.
 
         Args:
             request: Objet requête authentifiée (après verify_request).
+            session: AsyncSession optionnelle pour résoudre/créer conversation_id
+                (les canaux sans DB comme widget l'ignorent).
 
         Returns:
             NormalizedMessage avec conversation_id résolu ou créé.

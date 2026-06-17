@@ -5,13 +5,12 @@ Court-circuit smalltalk : intent='smalltalk' saute retrieve/draft/guardrail et v
 à decide (pas de réponse KB possible).
 
 Signature autoritative : build_graph(checkpointer, session=None).
-session est injectée dans retrieve_node et decide_node via functools.partial
+session est injectée dans retrieve_node et decide_node via un lambda
 quand fournie (cas run_agent). Quand None (cas tests unitaires graph), les nœuds
 sont enregistrés via des wrappers qui délèguent au module-attribute (patchable par pytest).
 """
 from __future__ import annotations
 
-import functools
 from typing import TYPE_CHECKING
 
 from langgraph.graph import END, START, StateGraph
@@ -53,7 +52,7 @@ def build_graph(
 
     Args:
         checkpointer: AsyncPostgresSaver — persiste l'état (AGENT-04).
-        session: AsyncSession SQLAlchemy. Si fournie, injectée via functools.partial
+        session: AsyncSession SQLAlchemy. Si fournie, injectée via un lambda
             dans retrieve_node et decide_node. Si None, les nœuds sont enregistrés
             via des wrappers transparents (patchables par pytest — tests unitaires).
 
@@ -62,8 +61,19 @@ def build_graph(
     """
     builder = StateGraph(AgentState)
 
-    # classify — pas de session nécessaire
-    # Wrapper instrumenté : span OTel + patchabilité pytest (module-attribute au moment invocation).
+    def _instrument(name: str, fn):
+        """Enveloppe un node dans un span OTel (node.name).
+
+        fn est résolu à l'invocation via module-attribute (patchable par pytest).
+        """
+        async def _wrapper(state: AgentState) -> dict:
+            with _tracer.start_as_current_span(name) as span:
+                span.set_attribute("node.name", name)
+                return await fn(state)
+
+        return _wrapper
+
+    # classify — span enrichi de agent.intent (seul cas spécial).
     async def _classify_wrapper(state: AgentState) -> dict:
         with _tracer.start_as_current_span("classify") as span:
             span.set_attribute("node.name", "classify")
@@ -74,53 +84,23 @@ def build_graph(
 
     builder.add_node("classify", _classify_wrapper)
 
-    # retrieve — session injectée via wrapper instrumenté (ou wrapper transparent si None)
-    if session is not None:
-        async def _retrieve_wrapper_s(state: AgentState) -> dict:
-            with _tracer.start_as_current_span("retrieve") as span:
-                span.set_attribute("node.name", "retrieve")
-                return await _retrieve_mod.retrieve_node(state, session=session)
+    # retrieve / decide — session injectée via partial quand fournie (cas run_agent),
+    # sinon délégation transparente au module-attribute (tests unitaires).
+    retrieve_fn = (
+        (lambda state: _retrieve_mod.retrieve_node(state, session=session))
+        if session is not None
+        else (lambda state: _retrieve_mod.retrieve_node(state))
+    )
+    decide_fn = (
+        (lambda state: _decide_mod.decide_node(state, session=session))
+        if session is not None
+        else (lambda state: _decide_mod.decide_node(state))
+    )
 
-        builder.add_node("retrieve", _retrieve_wrapper_s)
-    else:
-        async def _retrieve_wrapper(state: AgentState) -> dict:
-            with _tracer.start_as_current_span("retrieve") as span:
-                span.set_attribute("node.name", "retrieve")
-                return await _retrieve_mod.retrieve_node(state)
-
-        builder.add_node("retrieve", _retrieve_wrapper)
-
-    # draft — pas de session nécessaire
-    async def _draft_wrapper(state: AgentState) -> dict:
-        with _tracer.start_as_current_span("draft") as span:
-            span.set_attribute("node.name", "draft")
-            return await _draft_mod.draft_node(state)
-
-    builder.add_node("draft", _draft_wrapper)
-
-    # guardrail — pas de session nécessaire
-    async def _guardrail_wrapper(state: AgentState) -> dict:
-        with _tracer.start_as_current_span("guardrail") as span:
-            span.set_attribute("node.name", "guardrail")
-            return await _guardrail_mod.guardrail_node(state)
-
-    builder.add_node("guardrail", _guardrail_wrapper)
-
-    # decide — session injectée via wrapper instrumenté (ou wrapper transparent si None)
-    if session is not None:
-        async def _decide_wrapper_s(state: AgentState) -> dict:
-            with _tracer.start_as_current_span("decide") as span:
-                span.set_attribute("node.name", "decide")
-                return await _decide_mod.decide_node(state, session=session)
-
-        builder.add_node("decide", _decide_wrapper_s)
-    else:
-        async def _decide_wrapper(state: AgentState) -> dict:
-            with _tracer.start_as_current_span("decide") as span:
-                span.set_attribute("node.name", "decide")
-                return await _decide_mod.decide_node(state)
-
-        builder.add_node("decide", _decide_wrapper)
+    builder.add_node("retrieve", _instrument("retrieve", retrieve_fn))
+    builder.add_node("draft", _instrument("draft", lambda state: _draft_mod.draft_node(state)))
+    builder.add_node("guardrail", _instrument("guardrail", lambda state: _guardrail_mod.guardrail_node(state)))
+    builder.add_node("decide", _instrument("decide", decide_fn))
 
     # Edges
     builder.add_edge(START, "classify")

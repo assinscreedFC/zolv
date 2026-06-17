@@ -17,7 +17,6 @@ Sécurité (T-09-04) : le logger n'enregistre JAMAIS msg.text / external_id / se
 from __future__ import annotations
 
 import logging
-from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
@@ -26,8 +25,8 @@ from src.agent.runner import run_agent
 from src.channels import registry as _registry
 from src.channels.base import DroppedMessage
 from src.channels.slack import SlackChallenge
-from src.config import settings
 from src.db import async_session_factory
+from src.eval.llm_judge import _get_or_create_pool
 
 logger = logging.getLogger(__name__)
 
@@ -40,22 +39,6 @@ router = APIRouter(prefix="/channels", tags=["channels"])
 # ---------------------------------------------------------------------------
 
 ASYNC_CHANNELS: frozenset[str] = frozenset({"slack", "whatsapp"})
-
-# Arq pool singleton — one pool per process, not per request (Pitfall 5)
-_arq_pool_singleton: Any = None
-
-
-async def _get_or_create_pool() -> Any:
-    """Return the Arq pool singleton, creating it lazily on first call."""
-    global _arq_pool_singleton
-    if _arq_pool_singleton is None:
-        from arq import create_pool
-        from arq.connections import RedisSettings
-
-        _arq_pool_singleton = await create_pool(
-            RedisSettings.from_dsn(str(settings.REDIS_URL))
-        )
-    return _arq_pool_singleton
 
 
 @router.post("/{name}/webhook")
