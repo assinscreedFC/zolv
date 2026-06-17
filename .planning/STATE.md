@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Multi-canal, e-commerce, apprentissage & observabilité
-status: executing
-stopped_at: Completed 11-02-PLAN.md — retrieve_node enrichment hook (SHOP-01/03/04)
-last_updated: "2026-06-16T18:48:14.428Z"
-last_activity: 2026-06-16 -- Phase 11 planning complete
+status: shipped
+stopped_at: v2.0 milestone shipped + archived (tag v2.0) — next via /gsd-new-milestone
+last_updated: "2026-06-17T20:13:56.615Z"
+last_activity: 2026-06-17
 progress:
   total_phases: 6
-  completed_phases: 5
-  total_plans: 18
-  completed_plans: 18
+  completed_phases: 6
+  total_plans: 21
+  completed_plans: 21
   percent: 100
 ---
 
@@ -18,25 +18,25 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-06-13)
+See: .planning/PROJECT.md (updated 2026-06-17)
 
 **Core value:** Agent résout les tickets de façon fiable et auditable — citation obligatoire, score confiance, éval au cœur. La confiance prime sur l'autonomie maximale.
-**Current focus:** Phase 09 — email-telegram
+**Current focus:** v2.0 shipped — planification du prochain milestone (`/gsd-new-milestone`)
 
 ## Current Position
 
-Phase: 11
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-06-16 -- Phase 11 planning complete
+Milestone: v2.0 SHIPPED (2026-06-17) — 6 phases, 21 plans, tag v2.0
+Status: archived (milestones/v2.0-ROADMAP.md + v2.0-REQUIREMENTS.md)
+Next: `/gsd-new-milestone`
+Last activity: 2026-06-17
 
-Progress: [██░░░░░░░░] 25%
+Progress: [██████████] 100% (v2.0)
 
 ## Performance Metrics
 
 **Velocity (v1.0 reference):**
 
-- Total plans completed: 47
+- Total plans completed: 49
 - Average duration: ~20 min/plan
 - Total execution time: ~7 jours
 
@@ -54,6 +54,7 @@ Progress: [██░░░░░░░░] 25%
 | 08 | 4 | - | - |
 | 09 | 4 | - | - |
 | 10 | 4 | - | - |
+| 11 | 2 | - | - |
 
 **v2.0 By Phase:**
 
@@ -104,6 +105,9 @@ Progress: [██░░░░░░░░] 25%
 | Phase 10 P03 | 643 | 3 tasks | 8 files |
 | Phase 10 P04 | 48 | 3 tasks | 5 files |
 | Phase 11 P01 | 6 | 3 tasks | 4 files |
+| Phase 12 P01 | 45 | 3 tasks | 11 files |
+| Phase 12 P02 | 15 | 2 tasks | 5 files |
+| Phase 12 P12-03 | 20 | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -199,6 +203,13 @@ Recent decisions affecting current work:
 - [Phase 11]: Shopify enrichment as plain dict appended after RAG loop — skips UUID conversion path (Pitfall 5 RESEARCH)
 - [Phase 11]: Enrichment passage PREPENDED not appended in retrieve_node — guardrail_node reads passages[0].score; append would put Shopify data below low-relevance RAG passages
 - [Phase 11]: try/except in retrieve_node wraps full enrichment block (fetch + prepend) as defense-in-depth — SHOP-04
+- [Phase 12]: is_correction: bool = False in ReplyRequest — opt-in non-breaking (LEARN-01, D-6)
+- [Phase 12]: get_auto_send_threshold collocated in system_config.py, session=None fallback to settings (LEARN-04, Pitfall 1)
+- [Phase 12]: confidence persisted only on auto_sent in decide_node UPDATE (LEARN-03 EWMA data source)
+- [Phase 12]: litellm lazy-import in correction_gate patched at module object level (not dotted string) — correction_gate is a module not a package
+- [Phase 12]: ScopedSession patched to NullPool factory in gate tests — avoids Windows asyncpg cross-loop RuntimeError (same conftest pattern)
+- [Phase 12]: enqueue gate_correction_job AFTER session.commit() in admin_inbox — row visible to Arq worker
+- [Phase 12]: compute_ewma raises ValueError on empty input — caller guards; ewma_to_threshold lazy-imports settings to avoid circular import; ScopedSession patched manually in integration test with finally-restore
 
 ### Pending Todos
 
@@ -220,6 +231,6 @@ None currently. External prerequisites tracked above in Pending Todos.
 
 ## Session Continuity
 
-Last session: 2026-06-16T18:48:08.379Z
-Stopped at: Completed 11-02-PLAN.md — retrieve_node enrichment hook (SHOP-01/03/04)
+Last session: 2026-06-16T21:41:15.870Z
+Stopped at: Completed 12-03-PLAN.md — EWMA recalibration + full learning loop closed (LEARN-03/04)
 Resume file: None
