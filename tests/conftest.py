@@ -36,6 +36,24 @@ def pytest_configure(config):
     os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
     os.environ.setdefault("LITELLM_MASTER_KEY", "sk-test-master-key")
     os.environ.setdefault("ADMIN_API_KEY", "test-admin-key-0123456789")
+    _use_nullpool_engine()
+
+
+def _use_nullpool_engine() -> None:
+    """Remplace le pool global de src.db par un engine NullPool, avant tout import de src.
+
+    pytest-asyncio crée une boucle par test : une connexion gardée dans le pool
+    global reste liée à la boucle du test qui l'a ouverte, et le test suivant
+    échoue avec "attached to a different loop". Les modules qui font
+    `from src.db import ...` héritent de ces objets s'ils sont importés après.
+    """
+    import src.db as db
+    from src.config import settings
+
+    db.engine = create_async_engine(str(settings.DATABASE_URL), poolclass=NullPool)
+    db.async_session_factory = async_sessionmaker(
+        db.engine, class_=AsyncSession, expire_on_commit=False
+    )
 
 
 @pytest.fixture(autouse=True)
