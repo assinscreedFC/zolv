@@ -15,6 +15,8 @@ NULLPOOL_ROUTER_MODULES = (
     "src.routers.admin_dashboard",
     "src.routers.channels",
     "src.routers.admin_agent",
+    "src.routers.admin_ingest",
+    "src.routers.search",
 )
 
 
@@ -71,7 +73,7 @@ def override_limiter_memory():
     except Exception:
         pass
 
-    # Patch async_session_factory dans chat.py + admin_inbox.py avec NullPool pour éviter
+    # Patch async_session_factory des routers de NULLPOOL_ROUTER_MODULES avec NullPool pour éviter
     # le bug Windows pytest-asyncio (event loop fermée avant cleanup du pool)
     from src.config import settings
 
