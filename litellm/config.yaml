@@ -56,13 +56,12 @@ model_list:
       api_key: "none"
 
 router_settings:
-  # Bascule auto vers Gemini si le modèle principal renvoie une erreur (429, clé absente…)
+  # Bascule auto vers Gemini si zolv-chat renvoie une erreur (429, clé absente…).
+  # Pas de bascule depuis les alias payants : leurs messages ne partent jamais
+  # en silence vers une offre gratuite (Groq, Gemini) en cas d'erreur.
   num_retries: 1
   fallbacks:
     - zolv-chat: ["gemini-flash"]
-    - gpt-4o-mini: ["zolv-chat", "gemini-flash"]
-    - claude-haiku: ["zolv-chat", "gemini-flash"]
-    - claude-sonnet: ["zolv-chat", "gemini-flash"]
 
 general_settings:
   master_key: "os.environ/LITELLM_MASTER_KEY"  # T-03-04 — proxy protégé, jamais ouvert

@@ -60,7 +60,7 @@ async def run_agent_stream(
         ):
             if mode == "custom":
                 # Events poussés par get_stream_writer() dans les nœuds
-                if chunk.get("type") == "token":
+                if isinstance(chunk, dict) and chunk.get("type") == "token":
                     held_tokens.append(chunk)
                 else:
                     yield chunk

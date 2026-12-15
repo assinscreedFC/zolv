@@ -119,7 +119,7 @@ _run_agent_calls: list[dict] = []
 async def _fake_run_agent(message: str, conversation_id: uuid.UUID, session: Any) -> dict:
     """Fake run_agent — enregistre l'appel et retourne un résultat fictif."""
     _run_agent_calls.append({"message": message, "conversation_id": conversation_id})
-    return {"draft": "agent reply", "citations": []}
+    return {"decision": "auto_sent", "draft": "agent reply", "citations": []}
 
 
 @pytest.fixture(autouse=True)
@@ -252,3 +252,28 @@ async def test_dropped_message_returns_200_no_agent(async_client) -> None:
     assert resp.json().get("status") == "dropped"
     # run_agent ne doit PAS avoir été appelé
     assert len(_run_agent_calls) == 0
+
+
+# ---------------------------------------------------------------------------
+# Garde-fou : un brouillon escaladé ne part jamais chez le client (email, Telegram)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_escalated_draft_is_never_sent_to_customer(async_client, monkeypatch) -> None:
+    """Décision escalated → le client reçoit le message d'attente, pas le brouillon."""
+    from src.channels.base import ESCALATION_REPLY
+
+    async def _escalated_run_agent(message: str, conversation_id: uuid.UUID, session: Any) -> dict:
+        return {"decision": "escalated", "draft": "brouillon non validé", "citations": ["d:0"]}
+
+    monkeypatch.setattr("src.routers.channels.run_agent", _escalated_run_agent)
+
+    resp = await async_client.post(
+        "/channels/testok/webhook",
+        content=json.dumps({"text": "hello"}).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+
+    assert resp.status_code == 200
+    assert _ok_adapter_instance._send_calls == [("ext-001", ESCALATION_REPLY)]

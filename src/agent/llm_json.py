@@ -8,17 +8,20 @@ from __future__ import annotations
 import json
 import re
 
-_FENCE = re.compile(r"^```[a-zA-Z]*\s*\n?(.*?)\n?\s*```$", re.DOTALL)
+_FENCE = re.compile(r"```[a-zA-Z]*\s*\n?(.*?)\n?\s*```", re.DOTALL)
 
 
 def parse_llm_json(text: str) -> dict:
     """Parse le JSON d'une réponse LLM, avec ou sans bloc Markdown autour.
 
     Raises:
-        json.JSONDecodeError: si le contenu n'est pas du JSON.
+        json.JSONDecodeError: si le contenu n'est pas un objet JSON.
     """
     stripped = text.strip()
-    match = _FENCE.match(stripped)
+    match = _FENCE.search(stripped)
     if match:
         stripped = match.group(1).strip()
-    return json.loads(stripped)
+    data = json.loads(stripped)
+    if not isinstance(data, dict):
+        raise json.JSONDecodeError("objet JSON attendu", stripped, 0)
+    return data

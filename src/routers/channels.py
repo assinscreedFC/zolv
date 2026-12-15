@@ -23,7 +23,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 
 from src.agent.runner import run_agent
 from src.channels import registry as _registry
-from src.channels.base import DroppedMessage
+from src.channels.base import DroppedMessage, reply_from_agent_result
 from src.channels.slack import SlackChallenge
 from src.db import async_session_factory
 from src.eval.llm_judge import _get_or_create_pool
@@ -92,12 +92,9 @@ async def channel_webhook(name: str, request: Request) -> JSONResponse:
     async with async_session_factory() as session:
         result = await run_agent(msg.text, msg.conversation_id, session)
 
-    # 5. Réponse canal
-    await adapter.send_reply(
-        msg.external_id,
-        result.get("draft") or "",
-        result.get("citations") or [],
-    )
+    # 5. Réponse canal — brouillon escaladé jamais envoyé (message d'attente à la place)
+    reply_text, reply_citations = reply_from_agent_result(result)
+    await adapter.send_reply(msg.external_id, reply_text, reply_citations)
 
     return JSONResponse({"status": "ok"})
 
