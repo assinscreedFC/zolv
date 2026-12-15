@@ -41,7 +41,7 @@ async def test_stream_yields_tokens(monkeypatch) -> None:
     mock_graph = _make_mock_graph([
         ("custom", {"type": "status", "step": "classify", "label": "Analyse…"}),
         ("custom", {"type": "token", "delta": "Bonjour"}),
-        ("custom", {"type": "done", "auto_sent": True, "confidence": 0.92, "citations": []}),
+        ("values", {"decision": "auto_sent", "confidence": 0.92}),
     ])
 
     monkeypatch.setattr(streaming_mod, "build_graph", lambda *a, **kw: mock_graph)
@@ -50,7 +50,7 @@ async def test_stream_yields_tokens(monkeypatch) -> None:
     )
 
     conv_id = uuid.uuid4()
-    session = MagicMock()
+    session = MagicMock(commit=AsyncMock())
     events = []
     async for event in run_agent_stream("Bonjour", conv_id, session):
         events.append(event)
@@ -151,3 +151,49 @@ async def test_stream_escalated_contains_conversation_id(monkeypatch) -> None:
         f"L'event escalated doit contenir conversation_id={conv_id}. "
         f"Obtenu: {escalated_events[0]}"
     )
+
+
+# ---------------------------------------------------------------------------
+# Garde-fou : un brouillon escaladé ne part jamais chez le client
+# ---------------------------------------------------------------------------
+
+async def _collect_stream(monkeypatch, graph_events: list[tuple[str, dict]]) -> list[dict]:
+    from src.agent.streaming import run_agent_stream
+    import src.agent.streaming as streaming_mod
+    import src.agent.checkpointer as _checkpointer_mod
+
+    monkeypatch.setattr(streaming_mod, "build_graph", lambda *a, **kw: _make_mock_graph(graph_events))
+    monkeypatch.setattr(
+        _checkpointer_mod, "get_checkpointer", AsyncMock(return_value=MagicMock())
+    )
+    session = MagicMock(commit=AsyncMock())
+    return [event async for event in run_agent_stream("Délai ?", uuid.uuid4(), session)]
+
+
+@pytest.mark.asyncio
+async def test_stream_withholds_draft_tokens_when_escalated(monkeypatch) -> None:
+    """Confiance sous le seuil → escalade : aucun token du brouillon n'atteint le client."""
+    events = await _collect_stream(monkeypatch, [
+        ("custom", {"type": "status", "step": "classify", "label": "Analyse…"}),
+        ("custom", {"type": "token", "delta": "Vous avez"}),
+        ("custom", {"type": "token", "delta": " 30 jours."}),
+        ("values", {"decision": "escalated", "confidence": 0.73}),
+    ])
+
+    assert [e for e in events if e.get("type") == "token"] == []
+    assert events[-1]["type"] == "escalated"
+    assert any(e.get("type") == "status" for e in events)
+
+
+@pytest.mark.asyncio
+async def test_stream_releases_draft_tokens_before_done_when_auto_sent(monkeypatch) -> None:
+    """Confiance au-dessus du seuil → les tokens partent, dans l'ordre, avant l'event done."""
+    events = await _collect_stream(monkeypatch, [
+        ("custom", {"type": "token", "delta": "Vous avez"}),
+        ("custom", {"type": "token", "delta": " 30 jours."}),
+        ("values", {"decision": "auto_sent", "confidence": 0.91}),
+    ])
+
+    types = [e["type"] for e in events]
+    assert types == ["token", "token", "done"]
+    assert "".join(e["delta"] for e in events if e["type"] == "token") == "Vous avez 30 jours."
