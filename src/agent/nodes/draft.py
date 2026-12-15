@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import logging
 
+from src.agent.llm_json import parse_llm_json
 from src.agent.stream_util import safe_stream_writer
 from litellm import acompletion
 
@@ -91,15 +92,21 @@ async def draft_node(state: AgentState) -> dict:
         # On parse d'abord, puis on émet le texte du draft mot par mot.
 
         # Parse JSON concaténé — accumulé après le stream LLM
+        raw = "".join(full_content)
+        if not raw.strip():
+            # Fournisseur qui renvoie un flux vide sans erreur : pas de draft → escalade
+            logger.warning("draft_node: flux LLM vide (model=%s) — draft=None", settings.DRAFT_MODEL)
+            return {"draft": None, "citations": []}
+
         draft_text: str | None = None
         citations: list[str] = []
         try:
-            data = json.loads("".join(full_content))
+            data = parse_llm_json(raw)
             draft_text = data.get("draft")
             citations = data.get("citations") or []
         except json.JSONDecodeError:
             # Fallback : contenu brut comme draft, pas de citations
-            draft_text = "".join(full_content)
+            draft_text = raw
 
         # Streamer le texte du draft parsé mot par mot (effet visuel conservé)
         if draft_text:

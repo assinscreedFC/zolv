@@ -181,3 +181,48 @@ async def test_draft_node_null_draft_from_llm(monkeypatch) -> None:
 
     assert result["draft"] is None
     assert result["citations"] == []
+
+
+# ---------------------------------------------------------------------------
+# Robustesse multi-LLM : JSON entouré de balises Markdown, flux vide
+# ---------------------------------------------------------------------------
+
+async def _run_draft_with_stream(content_chunks: list[str]) -> tuple[dict, list[str]]:
+    from src.agent.nodes.draft import draft_node
+
+    emitted: list[str] = []
+
+    def writer(event: dict) -> None:
+        if event.get("type") == "token":
+            emitted.append(event["delta"])
+
+    chunks = [_make_litellm_chunk(c) for c in content_chunks]
+    with patch("src.agent.nodes.draft.acompletion", return_value=_async_iter(chunks)), \
+         patch("src.agent.nodes.draft.safe_stream_writer", return_value=writer):
+        result = await draft_node({
+            "message": "Délai de retour ?",
+            "passages": [{"id": "doc1:0", "text": "30 jours", "score": 2.5}],
+        })
+    return result, emitted
+
+
+@pytest.mark.asyncio
+async def test_draft_node_parses_json_wrapped_in_markdown_fence() -> None:
+    """Gemini renvoie ```json ... ``` : le draft doit être le texte, pas le bloc brut."""
+    fenced = '```json\n{"draft": "Tu as 30 jours.", "citations": ["doc1:0"]}\n```'
+
+    result, emitted = await _run_draft_with_stream([fenced[:20], fenced[20:]])
+
+    assert result["draft"] == "Tu as 30 jours."
+    assert result["citations"] == ["doc1:0"]
+    assert "".join(emitted) == "Tu as 30 jours."
+
+
+@pytest.mark.asyncio
+async def test_draft_node_returns_none_when_stream_is_empty() -> None:
+    """Un fournisseur qui renvoie un flux vide sans erreur → draft=None (escalade)."""
+    result, emitted = await _run_draft_with_stream(["", ""])
+
+    assert result["draft"] is None
+    assert result["citations"] == []
+    assert emitted == []

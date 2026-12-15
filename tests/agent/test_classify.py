@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import json
 
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
 from pytest_httpx import HTTPXMock
 
@@ -124,3 +126,19 @@ async def test_classify_unknown_intent_fallback(httpx_mock: HTTPXMock) -> None:
     assert result["intent"] == "other", (
         f"intent hors-taxonomie doit retourner 'other', got {result['intent']!r}"
     )
+
+
+@pytest.mark.asyncio
+async def test_classify_node_parses_json_wrapped_in_markdown_fence() -> None:
+    """Un modèle qui entoure son JSON de ```json ... ``` garde la bonne intention."""
+    from src.agent.nodes.classify import classify_node
+
+    message = MagicMock()
+    message.content = '```json\n{"intent": "kb_question"}\n```'
+    response = MagicMock()
+    response.choices = [MagicMock(message=message)]
+
+    with patch("src.agent.nodes.classify.acompletion", new=AsyncMock(return_value=response)):
+        result = await classify_node({"message": "Délai de retour ?"})
+
+    assert result["intent"] == "kb_question"
