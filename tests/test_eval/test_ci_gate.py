@@ -103,7 +103,7 @@ def _compute_avg_faithfulness(golden_path: Path) -> float:
     from src.config import settings as _settings
 
     judge_model = LiteLLMModel(
-        model=getattr(_settings, "LLM_JUDGE_MODEL", None) or "openai/gpt-4o-mini",
+        model=getattr(_settings, "LLM_JUDGE_MODEL", None) or "openai/zolv-chat",
         api_key=str(_settings.LITELLM_MASTER_KEY),
         base_url=f"{_settings.LITELLM_BASE_URL}/v1",
         temperature=0,

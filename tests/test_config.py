@@ -84,3 +84,14 @@ def test_crawl_defaults(monkeypatch):
     assert s.CRAWL_MAX_PAGES == 200
     assert s.CRAWL_MAX_DEPTH == 3
     assert s.MAX_UPLOAD_BYTES == 50 * 1024 * 1024
+
+
+@pytest.mark.parametrize("field", ["CLASSIFY_MODEL", "DRAFT_MODEL", "LLM_JUDGE_MODEL"])
+def test_default_llm_models_are_routed_through_litellm_proxy(field: str) -> None:
+    """Sans préfixe de fournisseur, le SDK LiteLLM refuse un alias du proxy
+    ("LLM Provider NOT provided") et classify retombe toujours sur 'other'."""
+    from src.config import Settings
+
+    default = Settings.model_fields[field].default
+
+    assert default.startswith("openai/"), f"{field}={default!r} doit être 'openai/<alias du proxy>'"

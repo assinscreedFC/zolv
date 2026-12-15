@@ -50,11 +50,11 @@ class Settings(BaseSettings):
     # Agent (Phase 4 — AGENT-01/03, GA2/GA4)
     CONFIDENCE_THRESHOLD: float = 0.85          # AGENT-03 — seuil auto-send (figé ROADMAP)
     RELEVANCE_FLOOR: float = 0.30               # GUARD-01 — floor sigmoid sur top passage
-    CLASSIFY_MODEL: str = "gpt-4o-mini"         # GA2 — alias LiteLLM cheap classification
-    DRAFT_MODEL: str = "gpt-4o-mini"            # GA4 — alias LiteLLM rédaction
+    CLASSIFY_MODEL: str = "openai/zolv-chat"    # GA2 — alias LiteLLM cheap classification
+    DRAFT_MODEL: str = "openai/zolv-chat"       # GA4 — alias LiteLLM rédaction
 
     # Éval CI (Phase 8 — OBS-03)
-    LLM_JUDGE_MODEL: str = "openai/gpt-4o-mini"  # alias LiteLLM juge DeepEval gate CI
+    LLM_JUDGE_MODEL: str = "openai/zolv-chat"    # alias LiteLLM juge DeepEval gate CI
     LLM_JUDGE_SAMPLE_RATE: float = 0.08           # taux d'échantillonnage juge live (OBS-04)
 
     # Canal widget + handoff (Phase 5 — CHAN/HAND)

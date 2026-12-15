@@ -131,7 +131,7 @@ def main() -> None:
         dataset = EvaluationDataset(samples=samples)
         # Instancier sans args — aevaluate() assigne llm/emb depuis les params top-level
         # (reset automatique après scoring → thread-safe entre runs).
-        # RunConfig : timeout 120 s + 3 retries pour absorber les rate-limits GitHub Models.
+        # RunConfig : timeout 120 s + 3 retries pour absorber les rate-limits des fournisseurs gratuits.
         result = evaluate(
             dataset=dataset,
             metrics=[Faithfulness(), AnswerRelevancy(), ContextPrecision()],
