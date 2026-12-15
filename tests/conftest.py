@@ -1,4 +1,5 @@
 import asyncio
+import importlib
 import os
 import sys
 import pytest
@@ -6,6 +7,17 @@ from collections.abc import AsyncGenerator
 from httpx import AsyncClient, ASGITransport
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
 from sqlalchemy.pool import NullPool
+
+# Routers dont async_session_factory est remplacé par un factory NullPool à chaque test.
+NULLPOOL_ROUTER_MODULES = (
+    "src.routers.chat",
+    "src.routers.admin_inbox",
+    "src.routers.admin_dashboard",
+    "src.routers.channels",
+    "src.routers.admin_agent",
+    "src.routers.admin_ingest",
+    "src.routers.search",
+)
 
 
 # Sur Windows, ProactorEventLoop ferme la loop avant les teardowns session-scope
@@ -24,6 +36,24 @@ def pytest_configure(config):
     os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
     os.environ.setdefault("LITELLM_MASTER_KEY", "sk-test-master-key")
     os.environ.setdefault("ADMIN_API_KEY", "test-admin-key-0123456789")
+    _use_nullpool_engine()
+
+
+def _use_nullpool_engine() -> None:
+    """Remplace le pool global de src.db par un engine NullPool, avant tout import de src.
+
+    pytest-asyncio crée une boucle par test : une connexion gardée dans le pool
+    global reste liée à la boucle du test qui l'a ouverte, et le test suivant
+    échoue avec "attached to a different loop". Les modules qui font
+    `from src.db import ...` héritent de ces objets s'ils sont importés après.
+    """
+    import src.db as db
+    from src.config import settings
+
+    db.engine = create_async_engine(str(settings.DATABASE_URL), poolclass=NullPool)
+    db.async_session_factory = async_sessionmaker(
+        db.engine, class_=AsyncSession, expire_on_commit=False
+    )
 
 
 @pytest.fixture(autouse=True)
@@ -61,7 +91,7 @@ def override_limiter_memory():
     except Exception:
         pass
 
-    # Patch async_session_factory dans chat.py + admin_inbox.py avec NullPool pour éviter
+    # Patch async_session_factory des routers de NULLPOOL_ROUTER_MODULES avec NullPool pour éviter
     # le bug Windows pytest-asyncio (event loop fermée avant cleanup du pool)
     from src.config import settings
 
@@ -70,61 +100,21 @@ def override_limiter_memory():
         _null_engine, class_=AsyncSession, expire_on_commit=False
     )
 
-    original_factory_chat = None
-    try:
-        import src.routers.chat as chat_mod
-        original_factory_chat = chat_mod.async_session_factory
-        chat_mod.async_session_factory = _null_factory
-    except Exception:
-        pass
-
-    original_factory_inbox = None
-    try:
-        import src.routers.admin_inbox as inbox_mod
-        original_factory_inbox = inbox_mod.async_session_factory
-        inbox_mod.async_session_factory = _null_factory
-    except Exception:
-        pass
-
-    original_factory_dash = None
-    try:
-        import src.routers.admin_dashboard as dash_mod
-        original_factory_dash = dash_mod.async_session_factory
-        dash_mod.async_session_factory = _null_factory
-    except Exception:
-        pass
-
-    original_factory_channels = None
-    try:
-        import src.routers.channels as channels_mod
-        original_factory_channels = channels_mod.async_session_factory
-        channels_mod.async_session_factory = _null_factory
-    except Exception:
-        pass
+    # Un router oublié ici réutilise le pool global, dont les connexions restent
+    # liées à la boucle d'un test précédent ("attached to a different loop").
+    patched_modules = [
+        importlib.import_module(name)
+        for name in NULLPOOL_ROUTER_MODULES
+    ]
+    originals = [module.async_session_factory for module in patched_modules]
+    for module in patched_modules:
+        module.async_session_factory = _null_factory
 
     yield
 
     rate_limit_mod.limiter = original_limiter
-    if original_factory_chat is not None:
-        try:
-            chat_mod.async_session_factory = original_factory_chat
-        except Exception:
-            pass
-    if original_factory_inbox is not None:
-        try:
-            inbox_mod.async_session_factory = original_factory_inbox
-        except Exception:
-            pass
-    if original_factory_dash is not None:
-        try:
-            dash_mod.async_session_factory = original_factory_dash
-        except Exception:
-            pass
-    if original_factory_channels is not None:
-        try:
-            channels_mod.async_session_factory = original_factory_channels
-        except Exception:
-            pass
+    for module, original in zip(patched_modules, originals):
+        module.async_session_factory = original
 
 
 @pytest.fixture(autouse=True)

@@ -13,6 +13,9 @@ on:
 jobs:
   ragas-faithfulness-gate:
     name: RAGAS Faithfulness Gate (OBS-03)
+    # Opt-in : exige les secrets LITELLM_* / DATABASE_URL / REDIS_URL et un golden
+    # pré-calculé. Activer avec la variable de dépôt EVAL_GATE_ENABLED=true.
+    if: vars.EVAL_GATE_ENABLED == 'true'
     runs-on: ubuntu-latest
 
     env:
