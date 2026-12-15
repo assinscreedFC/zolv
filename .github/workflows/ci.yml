@@ -36,9 +36,12 @@ jobs:
     env:
       DATABASE_URL: postgresql+asyncpg://zolv:testpass@localhost:5432/zolv_test
       REDIS_URL: redis://localhost:6379/0
+      # Valeurs factices, identiques aux défauts de tests/conftest.py
+      LITELLM_MASTER_KEY: sk-test-master-key
+      ADMIN_API_KEY: test-admin-key-0123456789
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: astral-sh/setup-uv@v6
         with:
@@ -65,7 +68,7 @@ jobs:
     timeout-minutes: 30
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Configuration de démonstration
         run: cp .env.example .env
