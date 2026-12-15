@@ -2,230 +2,247 @@
 
 # Zolv
 
-**L'agent de support client autonome, open source et souverain.**
+**Agent de support client open source et self-host : il répond en citant ses sources, ou il passe la main à un humain.**
 
-Résout les tickets routiniers de bout en bout — **cite ses sources**, escalade en cas de doute, trace chaque décision. Vos données ne quittent jamais votre infra.
-
+[![CI](https://github.com/assinscreedFC/zolv/actions/workflows/ci.yml/badge.svg)](https://github.com/assinscreedFC/zolv/actions/workflows/ci.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](#licence)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/tests-173%20passed-success.svg)](#développement)
-[![Coverage](https://img.shields.io/badge/coverage-86%25-success.svg)](#développement)
-[![RGPD](https://img.shields.io/badge/RGPD-zéro%20egress-success.svg)](#souveraineté)
 [![Self-host](https://img.shields.io/badge/deploy-docker%20compose-2496ED.svg?logo=docker&logoColor=white)](#démarrage-rapide)
 
 </div>
 
 ---
 
-Une question client arrive → Zolv la classe, cherche dans votre base de connaissance (RAG hybride + rerank), rédige une réponse **contrainte au contexte** avec citation obligatoire, score sa confiance, et **répond seul** si elle est fiable — sinon il **escalade vers un humain** avec l'historique et un brouillon prêt. Le tout via un seul `docker compose up`, avec **votre** clé LLM, sans jamais envoyer vos données à un tiers.
+Une question client arrive par le widget, l'e-mail, Telegram, Slack ou WhatsApp. Zolv la classe, cherche dans ta base de connaissance (RAG hybride), rédige une réponse limitée à ce qu'il a trouvé, avec citation obligatoire, puis calcule un score de confiance. Au-dessus du seuil, il répond seul. En dessous, il escalade vers un humain avec l'historique, les sources et un brouillon prêt à envoyer.
 
-> **Core value** : une question → une réponse correcte **sourcée**, ou une escalade propre. La confiance (anti-hallucination, citation obligatoire, éval au cœur) prime sur l'autonomie maximale.
+Tout tourne chez toi avec `docker compose`, avec ta propre clé LLM.
+
+> Le seuil d'envoi automatique ne baisse jamais pour faire grimper le taux de résolution. Une réponse non sourcée part chez un humain.
 
 ## Pourquoi Zolv
 
-Le créneau « agent de support autonome, open source et self-hostable » est libre :
-
-| | Zolv | Intercom Fin · Sierra · Decagon · Ada | Chatwoot |
+| | Zolv | Intercom Fin, Sierra, Decagon, Ada | Chatwoot |
 |---|:---:|:---:|:---:|
 | Open source | ✅ AGPL-3.0 | ❌ propriétaire | ✅ |
-| IA incluse (gratuite) | ✅ | ❌ ($$$/résolution) | ❌ (add-on payant) |
-| Self-host / souverain | ✅ zéro egress | ❌ cloud US | ✅ |
-| BYO clé LLM | ✅ | ❌ | partiel |
-| Citation obligatoire + anti-hallucination | ✅ in-graph | opaque | n/a |
-| Éval qualité intégrée (RAGAS) | ✅ | ❌ | ❌ |
+| Agent IA inclus | ✅ | ✅ facturé à la résolution | ❌ add-on payant |
+| Self-host, données chez toi | ✅ | ❌ cloud | ✅ |
+| Ta propre clé LLM | ✅ | ❌ | partiel |
+| Citation obligatoire et garde-fous dans le graphe | ✅ | opaque | n/a |
+| Éval qualité intégrée (RAGAS, DeepEval) | ✅ | ❌ | ❌ |
 
-Cible : **PME/ETI européennes** que les solutions US à 30 k$+/an ignorent, et **devs** qui veulent un agent qu'ils contrôlent.
+Pour qui : les petites entreprises et les e-commerçants qui veulent un agent de support sans abonnement à la résolution, et les devs qui veulent un agent qu'ils contrôlent.
+
+## Ce que fait Zolv (v2.0)
+
+- **Réponses sourcées** : retrieval hybride (pgvector + recherche plein texte française, fusion RRF, rerank optionnel), réponse contrainte au contexte, citation obligatoire, score de confiance.
+- **Escalade humaine** : inbox admin avec historique, sources et brouillon de l'agent. L'humain corrige et répond.
+- **Multi-canal** : widget web (Shadow DOM, streaming SSE), e-mail (fils In-Reply-To, filtre des réponses automatiques), Telegram, Slack, WhatsApp (Cloud API, ou WPPConnect en dev). Un canal s'ajoute par un adaptateur, sans toucher l'agent.
+- **Connecteur Shopify** (lecture seule) : statut de commande et éligibilité au retour injectés dans le contexte. Les données personnelles Shopify ne sont jamais stockées en base.
+- **Apprend des corrections** : chaque correction humaine est journalisée, passe un contrôle qualité DeepEval (≥ 0,85) avant d'entrer dans la base de connaissance, et le seuil de confiance est recalibré chaque nuit dans des bornes fixes.
+- **Observabilité locale** : une trace OpenTelemetry par nœud de l'agent (latence, coût), avec masquage des données personnelles. Rien ne part vers un service externe.
+- **Éval qualité** : RAGAS hors ligne contre un jeu de questions de référence en français, et un juge LLM échantillonné en production.
 
 ## Démarrage rapide
 
-Prérequis : Docker + Docker Compose, et une clé LLM. **Pas envie de payer ?** [Plusieurs fournisseurs sont gratuits](#démarrer-sans-payer-llm-gratuits).
+Prérequis : Docker avec Docker Compose, et une clé LLM. [Plusieurs fournisseurs ont une offre gratuite](#démarrer-sans-payer).
 
 ```bash
-git clone <repo> zolv && cd zolv
+git clone https://github.com/assinscreedFC/zolv.git && cd zolv
 
 # 1. Configurer
 cp .env.example .env
-#   éditer .env : renseigner UNE clé LLM (GITHUB_MODELS_KEY gratuit, ou OPENAI/ANTHROPIC)
-#   changer POSTGRES_PASSWORD / LITELLM_MASTER_KEY / ADMIN_API_KEY
+#   dans .env : renseigner UNE clé LLM (GITHUB_MODELS_KEY est gratuit)
+#   et changer POSTGRES_PASSWORD, LITELLM_MASTER_KEY, ADMIN_API_KEY
 
-# 2. Lancer toute la stack (API + widget + inbox + migrations, build inclus)
+# 2. Lancer la stack (API, worker, widget, inbox, migrations)
 docker compose up --build
 ```
 
-Démarrage : Postgres + Redis + Infinity (embeddings, ~1-2 min au 1ᵉʳ boot) + LiteLLM + migrations + API + worker.
+Au premier démarrage, Infinity télécharge le modèle d'embeddings (1 à 2 minutes).
 
 | Service | URL |
 |---------|-----|
 | **API** | http://localhost:8000 (`/healthz`, `/chat`, `/admin/*`) |
-| **Widget** | `http://localhost:8000/widget/widget.iife.js` (à injecter via `<script>`) |
-| **Inbox + Dashboard admin** | http://localhost:8000/admin-inbox/ (clé `ADMIN_API_KEY`) |
+| **Widget** | `http://localhost:8000/widget/widget.iife.js` (à charger avec une balise `<script>`) |
+| **Inbox et dashboard** | http://localhost:8000/admin-inbox/ (clé `ADMIN_API_KEY`) |
 
-Puis : ouvrez l'admin, **uploadez un document** (ou crawlez une URL), et posez une question au widget. Démo locale prête à l'emploi : [`widget-demo.html`](widget-demo.html).
+Ensuite : ouvre l'admin, ajoute un document (ou crawle une URL), puis pose une question dans le widget. Une page de démo locale est fournie : [`widget-demo.html`](widget-demo.html).
 
-> Sans clé LLM valide, la stack démarre quand même : retrieval et embeddings (Infinity) tournent sans clé externe, mais l'agent ne peut pas rédiger.
+> Sans clé LLM valide, la stack démarre quand même : l'ingestion et la recherche marchent, mais l'agent ne peut pas rédiger.
 
-### Intégrer le widget sur n'importe quel site
+### Ajouter le widget à un site
 
 ```html
-<script src="https://votre-domaine/widget/widget.iife.js"
-        data-api="https://votre-domaine"></script>
+<script src="https://ton-domaine/widget/widget.iife.js"
+        data-api="https://ton-domaine"></script>
 ```
 
-Une bulle de chat apparaît en bas à droite. Isolation totale (Shadow DOM) — aucun conflit CSS avec votre site.
+Une bulle de chat apparaît en bas à droite. Le widget vit dans un Shadow DOM : aucun conflit avec le CSS du site.
 
-## Démarrer sans payer (LLM gratuits)
+## Démarrer sans payer
 
-Zolv route les appels LLM via LiteLLM (BYO clé). Plusieurs fournisseurs offrent un tier gratuit, déjà câblés avec **fallback automatique** (`litellm/config.yaml`) :
+Zolv passe par LiteLLM, avec bascule automatique d'un fournisseur à l'autre (`litellm/config.yaml`) :
 
-| Fournisseur | Quota gratuit | Clé |
-|-------------|---------------|-----|
-| **GitHub Models** | dev/dogfooding | token GitHub (scope models) → `GITHUB_MODELS_KEY` |
-| **Groq** (llama-3.3-70b) | ~1000 req/jour, très rapide | https://console.groq.com/keys → `GROQ_API_KEY` |
-| **Google AI Studio** (Gemini) | 20 req/jour/modèle | https://aistudio.google.com/apikey → `GEMINI_API_KEY` |
+| Fournisseur | Offre gratuite | Variable |
+|-------------|----------------|----------|
+| **GitHub Models** | usage dev | `GITHUB_MODELS_KEY` (token GitHub avec le scope models) |
+| **Groq** (llama-3.3-70b) | environ 1 000 requêtes par jour | `GROQ_API_KEY` ([console.groq.com/keys](https://console.groq.com/keys)) |
+| **Google AI Studio** (Gemini) | 20 requêtes par jour et par modèle | `GEMINI_API_KEY` ([aistudio.google.com/apikey](https://aistudio.google.com/apikey)) |
 
-Chaîne de fallback : GitHub Models → Groq → Gemini. Si l'un est rate-limité (429), LiteLLM bascule automatiquement. Pour la prod souveraine, pointez vers votre propre endpoint (vLLM, Ollama, Mistral EU…).
+Ordre de bascule : GitHub Models, puis Groq, puis Gemini, dès qu'un fournisseur renvoie une erreur 429. Pour ne rien envoyer à l'extérieur, pointe LiteLLM vers ton propre modèle (vLLM, Ollama).
 
 ## Profils de déploiement
 
-La différence tient au **reranker** (cross-encoder `bge-reranker-v2-m3`), qui produit les scores de pertinence dont l'agent a besoin pour décider entre **répondre seul** et **escalader**.
+Le reranker (`bge-reranker-v2-m3`) produit les scores qui permettent à l'agent de répondre seul.
 
 | Profil | RAM | Reranker | Comportement |
 |--------|-----|----------|--------------|
-| **Léger** (défaut) | ~8 Go | off | Mode assistant : confiance plafonnée ~0.73 < seuil 0.85 → **escalade systématique**. Sûr, zéro hallucination, mais ne résout rien en autonomie. |
-| **Standard** (prod) | ~16 Go | on | Autonomie : les vrais scores du reranker dépassent 0.85 → l'agent **auto-envoie** les réponses fiables, escalade le reste. |
+| **Léger** (défaut) | ~8 Go | non | Mode assistant : la confiance plafonne vers 0,73, sous le seuil de 0,85, donc tout part en escalade avec un brouillon sourcé. |
+| **Standard** | ~16 Go | oui | Les réponses fiables partent seules, le reste est escaladé. |
 
 ```bash
 docker compose up -d                                                         # Léger
 docker compose -f docker-compose.yml -f docker-compose.standard.yml up -d     # Standard
 ```
 
-Le seuil d'auto-envoi (`CONFIDENCE_THRESHOLD=0.85`) est **identique** sur les deux profils : on n'abaisse jamais le seuil pour gagner en autonomie. La confiance prime — c'est le contrat anti-hallucination.
+Le seuil (`CONFIDENCE_THRESHOLD=0.85`) est le même dans les deux profils.
 
 ## Comment ça marche
 
 ```
-Client ──widget──► POST /chat (SSE streaming)
-                      │
-                      ▼
-        LangGraph : classify → retrieve → draft → guardrail → decide
-                       │           │          │         │         │
-                    intent    RAG hybride  contraint  citation  confiance ≥ 0.85 ?
-                              (vecteur+BM25  au contexte obligatoire  ├─ oui → auto-send
-                               +RRF+rerank)                            └─ non → escalade
-                                                                              │
-                                                                              ▼
-                                                      inbox humaine (/admin/inbox)
-                                                      historique + brouillon + sources
-                                                      → l'humain répond → resolved
+Canal (widget, e-mail, Telegram, Slack, WhatsApp)
+        │
+        ▼
+LangGraph : classify → retrieve → draft → guardrail → decide
+              │          │          │         │          │
+           intention  RAG hybride  limité   citation   confiance ≥ 0,85 ?
+                     (+ Shopify)  au contexte obligatoire ├─ oui → réponse envoyée
+                                                          └─ non → escalade
+                                                                     │
+                                                                     ▼
+                                              inbox humaine : historique, sources, brouillon
+                                              → correction → contrôle DeepEval → base de connaissance
 ```
 
-- **État persisté** : checkpointer Postgres (`AsyncPostgresSaver`) — une conversation escaladée survit à un redémarrage.
-- **Garde-fous in-graph** : réponse contrainte au contexte récupéré, citation obligatoire, score de confiance dérivé du rerank (sigmoid). Robuste multi-LLM (citations normalisées — fonctionne avec Llama/Mistral, pas que OpenAI).
-- **Canal-agnostique** : le widget est le 1ᵉʳ canal ; email/Telegram/Slack/WhatsApp en v1.
-- **Qualité mesurée** : éval RAGAS offline contre un golden dataset FR (faithfulness 0.889 mesuré).
+- **État persisté** : checkpointer Postgres (`AsyncPostgresSaver`). Une conversation escaladée survit à un redémarrage.
+- **Plusieurs LLM** : les citations sont normalisées, l'agent marche avec Llama et Mistral, pas seulement OpenAI.
+- **Webhooks signés** : chaque canal vérifie la signature (HMAC ou jeton secret) et renvoie 403 si elle est fausse.
 
 ## Stack
 
 | Couche | Techno |
 |--------|--------|
 | API | FastAPI (async) |
-| Agent | LangGraph — 5 nœuds, état persisté Postgres |
-| Retrieval | pgvector HNSW + Postgres FTS (BM25) → RRF → rerank cross-encoder |
-| Embeddings / rerank | Infinity (bge-m3 + bge-reranker-v2-m3), self-host CPU |
-| Routing LLM | LiteLLM (BYO clé, fallback multi-fournisseurs) |
+| Agent | LangGraph, 5 nœuds, état persisté dans Postgres |
+| Retrieval | pgvector HNSW + recherche plein texte Postgres, fusion RRF, rerank cross-encoder |
+| Embeddings et rerank | Infinity (bge-m3, bge-reranker-v2-m3), sur CPU |
+| Ingestion | Docling (PDF, DOCX, Markdown) et crawl d'URL |
+| Routage LLM | LiteLLM (ta clé, bascule entre fournisseurs) |
 | Jobs | Arq + Redis |
-| Frontend | React + Vite — widget Shadow DOM + SPA admin inbox/dashboard |
-| Éval | RAGAS offline (faithfulness / answer relevancy / context precision) |
-| DB | Postgres 16 + pgvector |
+| Canaux | aiogram (Telegram), slack-sdk, aiosmtplib, WhatsApp Cloud API |
+| Frontend | React + Vite : widget Shadow DOM, SPA inbox et dashboard |
+| Qualité | RAGAS, DeepEval, OpenTelemetry |
+| Base | Postgres 16 + pgvector |
 
-### Souveraineté
+### Données
 
-Tout est self-host. Embeddings, rerank et juge d'éval sont routés **en local**. La seule donnée qui sort de votre infra est l'appel au LLM via **votre** clé — et vous pouvez le pointer vers un modèle local (vLLM/Ollama) pour un **zéro egress total**. RGPD natif, conçu pour la souveraineté.
+Embeddings, rerank, traces et éval tournent sur ta machine. Le seul appel sortant est celui du LLM, avec ta clé, et tu peux le remplacer par un modèle local.
 
 ### Structure
 
 ```
 src/
-  rag/        pipeline retrieval hybride (embed, vecteur, lexical, fusion RRF, rerank)
-  agent/      graphe LangGraph, nœuds, garde-fous, checkpointer, streaming
-  routers/    chat (public SSE), admin_ingest, admin_inbox, admin_dashboard, search, health
-  ingestion/  crawl + upload + parsing (Docling) + chunking
-  eval/       CLI éval RAGAS offline (python -m src.eval)
-  models/     Document, Chunk, Conversation, Message (ORM SQLAlchemy)
+  agent/         graphe LangGraph, nœuds, garde-fous, checkpointer, streaming
+  rag/           retrieval hybride (vecteur, plein texte, RRF, rerank)
+  channels/      adaptateurs e-mail, Telegram, Slack, WhatsApp
+  integrations/  Shopify (lecture seule)
+  learning/      recalibrage nocturne du seuil de confiance
+  ingestion/     crawl, upload, parsing Docling, découpage
+  routers/       chat, channels, admin (ingest, inbox, dashboard, agent, search), health
+  eval/          éval RAGAS hors ligne, juge LLM, contrôle des corrections
+  repos/         accès base (documents, conversations, corrections)
+  models/        modèles SQLAlchemy
 frontend/
-  widget/     widget chat embeddable (Vite IIFE, Shadow DOM)
-  inbox/      SPA admin (inbox handoff + dashboard)
-alembic/      migrations typées 0001→0005
-eval/         golden.jsonl (dataset d'éval FR)
+  widget/        widget de chat (Vite IIFE, Shadow DOM)
+  inbox/         SPA admin (inbox et dashboard)
+alembic/         migrations 0001 à 0008
+eval/            golden.jsonl (questions de référence en français)
 ```
 
 ## Endpoints
 
 | Endpoint | Auth | Rôle |
 |----------|------|------|
-| `POST /chat` | public (rate-limit + CORS) | conversation client, réponse SSE streamée |
-| `POST /admin/search` | `X-Admin-Key` | tester le pipeline RAG isolément |
-| `POST /admin/agent` | `X-Admin-Key` | tester l'agent bout-en-bout |
-| `POST /admin/ingest/*` | `X-Admin-Key` | crawl / upload / liste / delete de la KB |
-| `GET /admin/inbox` · `/{id}` · `POST /{id}/reply` | `X-Admin-Key` | inbox handoff humain |
-| `GET /admin/conversations` · `/admin/stats` | `X-Admin-Key` | dashboard (liste, taux de résolution, escalades) |
-| `GET /healthz` · `/readyz` | public | liveness / readiness (postgres + redis) |
+| `POST /chat` | public (limite de débit, CORS) | conversation client, réponse en SSE |
+| `POST /channels/{name}/webhook` | signature du canal | messages entrants e-mail, Telegram, Slack, WhatsApp |
+| `GET /channels/{name}/webhook` | jeton de vérification | validation du webhook WhatsApp |
+| `POST /admin/ingest/upload` · `/crawl` | `X-Admin-Key` | alimenter la base de connaissance |
+| `GET /admin/documents` · `DELETE /admin/documents/{id}` | `X-Admin-Key` | lister ou supprimer des documents |
+| `GET /admin/inbox` · `/{id}` · `POST /{id}/reply` | `X-Admin-Key` | inbox d'escalade |
+| `GET /admin/conversations` · `/admin/stats` | `X-Admin-Key` | dashboard |
+| `POST /admin/search` · `/admin/agent` | `X-Admin-Key` | tester le RAG ou l'agent seul |
+| `GET /healthz` · `/readyz` | public | liveness, readiness (Postgres et Redis) |
 
 ## Développement
 
 ```bash
-# Tests (Postgres réel requis — pas de mock DB)
-docker run -d --name zolv-test-pg -e POSTGRES_USER=zolv -e POSTGRES_PASSWORD=testpass \
+# Tests : Postgres et Redis réels, pas de base simulée
+docker run -d --rm --name zolv-test-pg -e POSTGRES_USER=zolv -e POSTGRES_PASSWORD=testpass \
   -e POSTGRES_DB=zolv_test -p 5432:5432 pgvector/pgvector:pg16
+docker run -d --rm --name zolv-test-redis -p 6379:6379 redis:7-alpine
 
+uv sync --group dev --group obs
 export DATABASE_URL="postgresql+asyncpg://zolv:testpass@localhost:5432/zolv_test"
-export REDIS_URL="redis://localhost:6379/0" LITELLM_MASTER_KEY="sk-test-master-key" \
-  ADMIN_API_KEY="test-admin-key-0123456789"
-python -m alembic upgrade head
-python -m pytest --cov=src --cov-report=term-missing
+uv run alembic upgrade head
+uv run pytest --cov=src
 ```
 
-**173 tests, 86 % de couverture** (Postgres réel ; LLM mocké via `pytest_httpx`).
+La CI lance la même suite sur Linux, puis vérifie que l'image Docker démarre (API et worker). Les appels LLM sont simulés avec `pytest-httpx`.
 
 ```bash
-# Éval qualité RAG (nécessite LiteLLM/Infinity en service)
-# Deps éval = groupe optionnel (non installé dans l'image Docker)
-uv sync --group eval        # en local
-python -m src.eval          # -> eval/report.json + table RAGAS
+# Éval qualité (LiteLLM et Infinity doivent tourner)
+uv sync --group eval
+uv run python -m src.eval          # écrit eval/report.json
 
 # Frontend
-cd frontend/widget && npm install && npm run build   # -> dist/widget.iife.js
-cd ../inbox        && npm install && npm run build    # -> dist/ (SPA admin)
+cd frontend/widget && npm install && npm run build
+cd ../inbox        && npm install && npm run build
 ```
 
 ## Configuration (`.env`)
+
+Voir [`.env.example`](.env.example) pour la liste complète, canaux compris.
 
 | Variable | Rôle |
 |----------|------|
 | `POSTGRES_*`, `DATABASE_URL` | base Postgres |
 | `REDIS_URL` | file de jobs Arq |
-| `LITELLM_MASTER_KEY` | clé maître du proxy LiteLLM (**changez-la**) |
-| `GITHUB_MODELS_KEY` / `GROQ_API_KEY` / `GEMINI_API_KEY` / `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` | BYO clé LLM (au moins une) |
-| `ADMIN_API_KEY` | protège tous les `/admin/*` (**changez-la**) |
-| `CONFIDENCE_THRESHOLD` | seuil auto-send/escalade (défaut 0.85) |
+| `LITELLM_MASTER_KEY` | clé du proxy LiteLLM (**à changer**) |
+| `GITHUB_MODELS_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` | ta clé LLM (au moins une) |
+| `ADMIN_API_KEY` | protège les routes `/admin/*` (**à changer**) |
+| `CONFIDENCE_THRESHOLD` | seuil d'envoi automatique (0,85 par défaut) |
 | `RERANK_ENABLED` | active le reranker (profil Standard) |
-| `CLASSIFY_MODEL` / `DRAFT_MODEL` | alias LiteLLM (classification / rédaction) |
-| `CHAT_CORS_ORIGINS` | origines autorisées pour le widget (`*` par défaut — **restreindre en prod**) |
-| `CRAWL_MAX_PAGES` / `CRAWL_MAX_DEPTH` | bornes anti-DoS du crawl |
+| `CHAT_CORS_ORIGINS` | origines autorisées pour le widget (`*` par défaut, **à restreindre en prod**) |
+| `CRAWL_MAX_PAGES`, `CRAWL_MAX_DEPTH` | limites du crawl |
 
-Secrets jamais committés (`.env` est gitignored).
+Le `.env` n'est jamais commité.
 
 ## Statut
 
-**v1.0 MVP — shippé** (6 phases : fondation, ingestion, RAG, agent + garde-fous, widget + handoff, dashboard + éval). 173 tests verts sur Postgres réel, 86 % de couverture, flux client→réponse→escalade→inbox prouvé bout-en-bout.
+**v2.0** (juin 2026) : multi-canal, Shopify, boucle d'apprentissage et observabilité, après une v1.0 centrée sur le widget, le RAG et l'escalade.
 
-**Roadmap v1** : canaux email/Telegram/Slack/WhatsApp, observabilité Langfuse + traces, gate CI DeepEval, LLM-as-judge runtime, multi-tenant/RBAC, connecteur e-commerce.
+Ce qui n'est pas encore vérifié en conditions réelles :
+- les allers-retours complets avec les vrais services e-mail, Telegram, Slack et WhatsApp (testés avec des simulations) ;
+- le profil Standard sur une machine de 16 Go ;
+- le contrôle qualité RAGAS en CI, qui demande un jeu de référence pré-calculé avec un vrai LLM (`tools/precompute_golden.py`).
+
+Pistes suivantes : création de retours Shopify après validation humaine, lecture des pièces jointes, identité client commune à tous les canaux.
 
 ## Licence
 
-Cœur sous **AGPL-3.0** — protège contre la copie-revente SaaS, tout en gardant l'IA ouverte (anti-Chatwoot). Un dossier `/ee` propriétaire est prévu pour les fonctions entreprise.
+Code sous **AGPL-3.0** : libre à utiliser et à modifier, mais un service hébergé basé sur Zolv doit publier ses modifications. Le dossier `/ee` est réservé à de futures fonctions entreprise.
 
 ## Documents
 
-- [CAHIER-DES-CHARGES.md](CAHIER-DES-CHARGES.md) — cadrage produit complet
-- [docs/RESEARCH-APPENDIX.md](docs/RESEARCH-APPENDIX.md) — recherche sourcée
+- [CAHIER-DES-CHARGES.md](CAHIER-DES-CHARGES.md) : cadrage produit
+- [docs/RESEARCH-APPENDIX.md](docs/RESEARCH-APPENDIX.md) : recherche sourcée
