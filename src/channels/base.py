@@ -11,6 +11,22 @@ from dataclasses import dataclass
 from typing import Any, Protocol, runtime_checkable
 
 
+ESCALATION_REPLY = "Un humain va vous répondre. Nous vous contacterons dès que possible."
+"""Message envoyé au client quand l'agent escalade (même texte que le widget)."""
+
+
+def reply_from_agent_result(result: dict[str, Any]) -> tuple[str, list[Any]]:
+    """Texte et citations à envoyer au client selon la décision de l'agent.
+
+    Seul un brouillon auto_sent (confiance au-dessus du seuil) part chez le client ;
+    sinon le client reçoit le message d'attente et le brouillon reste dans l'inbox.
+    """
+    draft = result.get("draft")
+    if result.get("decision") == "auto_sent" and draft:
+        return draft, result.get("citations") or []
+    return ESCALATION_REPLY, []
+
+
 @dataclass(frozen=True)
 class NormalizedMessage:
     """DTO immuable représentant un message normalisé quel que soit le canal.

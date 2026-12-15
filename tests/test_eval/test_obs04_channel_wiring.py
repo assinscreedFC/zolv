@@ -37,6 +37,7 @@ async def test_channel_agent_job_calls_maybe_enqueue_judge_when_draft_nonempty(
         "run_agent",
         AsyncMock(
             return_value={
+                "decision": "auto_sent",
                 "draft": "Votre commande CMD123 est en cours de livraison.",
                 "citations": [{"text": "livraison sous 48h"}],
             }

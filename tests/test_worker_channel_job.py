@@ -71,7 +71,7 @@ async def test_channel_agent_job_builds_adapter_directly(
 
     # Mock run_agent (imported locally inside the job — patch the source module)
     import src.agent.runner as runner_mod
-    monkeypatch.setattr(runner_mod, "run_agent", AsyncMock(return_value={"draft": "D", "citations": []}))
+    monkeypatch.setattr(runner_mod, "run_agent", AsyncMock(return_value={"decision": "auto_sent", "draft": "D", "citations": []}))
 
     # Mock ScopedSession to avoid real DB
     mock_session = AsyncMock()
@@ -98,3 +98,42 @@ async def test_channel_agent_job_builds_adapter_directly(
     # the adapter must have come from _build_async_adapter)
     # The monkeypatched _build_async_adapter was called with "slack"
     # (side-effect: if registry was used, fake_adapter would not be the adapter)
+
+
+# ---------------------------------------------------------------------------
+# Test 3: garde-fou — brouillon escaladé jamais envoyé ni jugé (Slack, WhatsApp)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_channel_agent_job_withholds_escalated_draft(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Décision escalated → message d'attente au client, juge LLM non appelé."""
+    import src.agent.runner as runner_mod
+    import src.eval.llm_judge as judge_mod
+    import src.worker as worker
+    from src.channels.base import ESCALATION_REPLY
+
+    fake_adapter = MagicMock()
+    fake_adapter.send_reply = AsyncMock(return_value=None)
+    monkeypatch.setattr(worker, "_build_async_adapter", lambda channel: fake_adapter)
+    monkeypatch.setattr(
+        runner_mod,
+        "run_agent",
+        AsyncMock(return_value={"decision": "escalated", "draft": "non validé", "citations": ["d:0"]}),
+    )
+    judge = AsyncMock()
+    monkeypatch.setattr(judge_mod, "maybe_enqueue_judge", judge)
+    monkeypatch.setattr(worker, "ScopedSession", lambda: AsyncMock())
+
+    await worker.channel_agent_job(
+        ctx={"job_id": "test-job-2"},
+        channel="slack",
+        external_id="C1:1.0",
+        conversation_id=str(uuid.uuid4()),
+        text="hi",
+    )
+
+    fake_adapter.send_reply.assert_awaited_once_with("C1:1.0", ESCALATION_REPLY, [])
+    judge.assert_not_awaited()

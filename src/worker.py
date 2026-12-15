@@ -12,6 +12,7 @@ from arq import cron
 from arq.connections import RedisSettings
 from sqlalchemy.ext.asyncio import AsyncSession, async_scoped_session
 
+from src.channels.base import reply_from_agent_result
 from src.config import settings
 from src.db import async_session_factory
 from src.eval.llm_judge import llm_judge_job
@@ -179,17 +180,19 @@ async def channel_agent_job(
         await session.rollback()
         raise
 
-    draft = result.get("draft") or ""
-    citations = result.get("citations") or []
+    # Brouillon escaladé jamais envoyé : le client reçoit le message d'attente
+    reply_text, citations = reply_from_agent_result(result)
 
     adapter = _build_async_adapter(channel)
     if adapter is not None:
-        await adapter.send_reply(external_id, draft, citations)
+        await adapter.send_reply(external_id, reply_text, citations)
 
     # OBS-04 — échantillonnage LLM-as-judge pour les canaux async (Slack, WhatsApp).
-    # Même couverture que le hot-path widget (chat.py). Fire-and-forget : maybe_enqueue_judge
+    # Même couverture que le hot-path widget (chat.py) : seules les réponses envoyées
+    # (auto_sent) sont jugées. Fire-and-forget : maybe_enqueue_judge
     # avale toutes ses exceptions en interne (T-08-17). PII (draft) jamais loggé.
-    if draft:
+    if result.get("decision") == "auto_sent" and result.get("draft"):
+        draft = result["draft"]
         judge_contexts = [c.get("text", "") for c in citations if isinstance(c, dict)]
         await maybe_enqueue_judge(uuid.UUID(conversation_id), draft, judge_contexts)
 

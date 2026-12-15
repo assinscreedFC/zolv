@@ -51,7 +51,7 @@ git clone https://github.com/assinscreedFC/zolv.git && cd zolv
 
 # 1. Configurer
 cp .env.example .env
-#   dans .env : renseigner UNE clé LLM (GITHUB_MODELS_KEY est gratuit)
+#   dans .env : renseigner GROQ_API_KEY (gratuit), et GEMINI_API_KEY en secours
 #   et changer POSTGRES_PASSWORD, LITELLM_MASTER_KEY, ADMIN_API_KEY
 
 # 2. Lancer la stack (API, worker, widget, inbox, migrations)
@@ -81,15 +81,14 @@ Une bulle de chat apparaît en bas à droite. Le widget vit dans un Shadow DOM :
 
 ## Démarrer sans payer
 
-Zolv passe par LiteLLM, avec bascule automatique d'un fournisseur à l'autre (`litellm/config.yaml`) :
+Zolv passe par LiteLLM (`litellm/config.yaml`). Par défaut, l'alias `zolv-chat` sert à la classification, à la rédaction et au juge :
 
-| Fournisseur | Offre gratuite | Variable |
-|-------------|----------------|----------|
-| **GitHub Models** | usage dev | `GITHUB_MODELS_KEY` (token GitHub avec le scope models) |
-| **Groq** (llama-3.3-70b) | environ 1 000 requêtes par jour | `GROQ_API_KEY` ([console.groq.com/keys](https://console.groq.com/keys)) |
-| **Google AI Studio** (Gemini) | 20 requêtes par jour et par modèle | `GEMINI_API_KEY` ([aistudio.google.com/apikey](https://aistudio.google.com/apikey)) |
+| Fournisseur | Rôle | Variable |
+|-------------|------|----------|
+| **Groq** (`qwen/qwen3.8-27b`) | modèle par défaut, offre gratuite | `GROQ_API_KEY` ([console.groq.com/keys](https://console.groq.com/keys)) |
+| **Google AI Studio** (Gemini 2.5 Flash-Lite) | secours, 20 requêtes par jour et par modèle | `GEMINI_API_KEY` ([aistudio.google.com/apikey](https://aistudio.google.com/apikey)) |
 
-Ordre de bascule : GitHub Models, puis Groq, puis Gemini, dès qu'un fournisseur renvoie une erreur 429. Pour ne rien envoyer à l'extérieur, pointe LiteLLM vers ton propre modèle (vLLM, Ollama).
+Si Groq renvoie une erreur (quota, clé absente), LiteLLM bascule sur Gemini. Avec une clé payante, choisis un autre alias dans `.env` : `DRAFT_MODEL=openai/gpt-4o-mini`, `openai/claude-haiku` ou `openai/claude-sonnet` (le préfixe `openai/` fait passer l'appel par le proxy LiteLLM). Pour ne rien envoyer à l'extérieur, pointe LiteLLM vers ton propre modèle (vLLM, Ollama).
 
 ## Profils de déploiement
 
@@ -125,7 +124,7 @@ LangGraph : classify → retrieve → draft → guardrail → decide
 ```
 
 - **État persisté** : checkpointer Postgres (`AsyncPostgresSaver`). Une conversation escaladée survit à un redémarrage.
-- **Plusieurs LLM** : les citations sont normalisées, l'agent marche avec Llama et Mistral, pas seulement OpenAI.
+- **Plusieurs LLM** : les citations sont normalisées et le JSON des réponses est lu même entouré d'un bloc Markdown, ce qui arrive avec Gemini.
 - **Webhooks signés** : chaque canal vérifie la signature (HMAC ou jeton secret) et renvoie 403 si elle est fausse.
 
 ## Stack
@@ -218,7 +217,8 @@ Voir [`.env.example`](.env.example) pour la liste complète, canaux compris.
 | `POSTGRES_*`, `DATABASE_URL` | base Postgres |
 | `REDIS_URL` | file de jobs Arq |
 | `LITELLM_MASTER_KEY` | clé du proxy LiteLLM (**à changer**) |
-| `GITHUB_MODELS_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` | ta clé LLM (au moins une) |
+| `GROQ_API_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` | clés LLM (Groq suffit pour démarrer) |
+| `CLASSIFY_MODEL`, `DRAFT_MODEL`, `LLM_JUDGE_MODEL` | alias LiteLLM utilisés (`openai/zolv-chat` par défaut) |
 | `ADMIN_API_KEY` | protège les routes `/admin/*` (**à changer**) |
 | `CONFIDENCE_THRESHOLD` | seuil d'envoi automatique (0,85 par défaut) |
 | `RERANK_ENABLED` | active le reranker (profil Standard) |

@@ -7,41 +7,35 @@
 # - Les clés réelles sont injectées au runtime depuis .env
 
 model_list:
-  # GitHub Models (gratuit, endpoint OpenAI-compatible) — clé = token GitHub.
-  # Limites strictes (dev/dogfooding, pas prod). Pour OpenAI direct : remettre
-  # model: openai/gpt-4o[-mini] + api_key os.environ/OPENAI_API_KEY (sans api_base).
-  - model_name: gpt-4o
+  # Modèle par défaut de Zolv : Groq, offre gratuite. Côté code, on l'appelle
+  # "openai/zolv-chat" (le préfixe openai/ dit au SDK LiteLLM de passer par ce proxy).
+  # qwen3.8-27b tient les petits budgets de tokens de classify (50) et du juge (16) ;
+  # les modèles gpt-oss de Groq y renvoient un contenu vide (raisonnement), vérifié le 2026-12-15.
+  - model_name: zolv-chat
     litellm_params:
-      model: openai/openai/gpt-4o
-      api_base: "https://models.github.ai/inference"
-      api_key: "os.environ/GITHUB_MODELS_KEY"
-
-  - model_name: gpt-4o-mini
-    litellm_params:
-      model: openai/openai/gpt-4o-mini
-      api_base: "https://models.github.ai/inference"
-      api_key: "os.environ/GITHUB_MODELS_KEY"
-
-  # Groq (gratuit ~1000 req/jour) — fallback principal, llama-3.3-70b rapide
-  - model_name: groq-llama
-    litellm_params:
-      model: groq/llama-3.3-70b-versatile
+      model: groq/qwen/qwen3.8-27b
       api_key: "os.environ/GROQ_API_KEY"
 
-  # Google AI Studio (gratuit mais 20 req/jour/modèle) — fallback secondaire
+  # Google AI Studio (gratuit, 20 req/jour/modèle) : secours si Groq échoue
   - model_name: gemini-flash
     litellm_params:
       model: gemini/gemini-2.5-flash-lite
       api_key: "os.environ/GEMINI_API_KEY"
 
-  - model_name: claude-3-5-sonnet
+  # Clés payantes optionnelles : DRAFT_MODEL / CLASSIFY_MODEL = "openai/<alias>"
+  - model_name: gpt-4o-mini
     litellm_params:
-      model: anthropic/claude-3-5-sonnet-20241022
+      model: openai/gpt-4o-mini
+      api_key: "os.environ/OPENAI_API_KEY"
+
+  - model_name: claude-haiku
+    litellm_params:
+      model: anthropic/claude-haiku-5-5
       api_key: "os.environ/ANTHROPIC_API_KEY"
 
-  - model_name: claude-3-haiku
+  - model_name: claude-sonnet
     litellm_params:
-      model: anthropic/claude-3-haiku-20240307
+      model: anthropic/claude-sonnet-5-5
       api_key: "os.environ/ANTHROPIC_API_KEY"
 
   # Embeddings self-host — Infinity bge-m3 CPU (D-01/D-02/T-2-02 zéro egress)
@@ -62,12 +56,12 @@ model_list:
       api_key: "none"
 
 router_settings:
-  # Bascule auto si GitHub Models échoue (429 quota) : Groq d'abord, puis Gemini
+  # Bascule auto vers Gemini si zolv-chat renvoie une erreur (429, clé absente…).
+  # Pas de bascule depuis les alias payants : leurs messages ne partent jamais
+  # en silence vers une offre gratuite (Groq, Gemini) en cas d'erreur.
   num_retries: 1
   fallbacks:
-    - gpt-4o-mini: ["groq-llama", "gemini-flash"]
-    - gpt-4o: ["groq-llama", "gemini-flash"]
-    - groq-llama: ["gemini-flash"]
+    - zolv-chat: ["gemini-flash"]
 
 general_settings:
   master_key: "os.environ/LITELLM_MASTER_KEY"  # T-03-04 — proxy protégé, jamais ouvert

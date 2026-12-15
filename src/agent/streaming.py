@@ -49,6 +49,9 @@ async def run_agent_stream(
 
     try:
         final_state: dict = {}
+        # Les tokens du brouillon sont retenus jusqu'à la décision : un brouillon
+        # escaladé (confiance sous le seuil) ne doit jamais atteindre le client.
+        held_tokens: list[dict] = []
 
         async for mode, chunk in graph.astream(
             {"message": message, "conversation_id": conversation_id},
@@ -57,7 +60,10 @@ async def run_agent_stream(
         ):
             if mode == "custom":
                 # Events poussés par get_stream_writer() dans les nœuds
-                yield chunk
+                if isinstance(chunk, dict) and chunk.get("type") == "token":
+                    held_tokens.append(chunk)
+                else:
+                    yield chunk
             elif mode == "values":
                 # Capture de l'état final après chaque nœud
                 if isinstance(chunk, dict):
@@ -70,6 +76,8 @@ async def run_agent_stream(
         # Event terminal selon la décision de decide_node
         decision = final_state.get("decision")
         if decision == "auto_sent":
+            for token in held_tokens:
+                yield token
             yield {
                 "type": "done",
                 "auto_sent": True,

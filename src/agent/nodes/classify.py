@@ -8,9 +8,9 @@ Le system prompt est une constante — jamais interpolé avec l'input utilisateu
 """
 from __future__ import annotations
 
-import json
 import logging
 
+from src.agent.llm_json import parse_llm_json
 from src.agent.stream_util import safe_stream_writer
 from litellm import acompletion
 
@@ -57,7 +57,7 @@ async def classify_node(state: AgentState) -> dict:
             temperature=0.0,
         )
         content = response.choices[0].message.content
-        data = json.loads(content)
+        data = parse_llm_json(content)
         intent = data.get("intent", "other")
         if intent not in INTENTS:
             intent = "other"
